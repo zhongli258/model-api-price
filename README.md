@@ -18,6 +18,12 @@ vendor 抓取模块与 CF 版逐字共享（`src/vendors/`、`src/lib/`），只
   `/api/v1/channel-groups/status`，缓存 `state/health-discovery.json`），
   命中的自动加入每小时 plan，新站无需改代码。Sub2API 目前无公开可用率接口，
   该类厂商暂无可用率数据。
+- **可用率快车道**：`scripts/health-fast.mjs` 每 5 分钟跑一轮，只跑 summary
+  接口厂商（自动发现的 316 家 + 硬编码 New-API 站，1 请求/家）的 24h 窗口，
+  模型级数值（`vendor|sku|*`），一轮约 1 分钟；逐分组细节与 7d/30d 仍由
+  每小时慢车道维护。发布时基于最新 gh-pages 只合并 health 文件并用
+  force-with-lease 重试（`scripts/publish-fast.sh`），不与慢车道/价格发布互相覆盖。
+  Actions cron 最短 5 分钟且可能延迟，属准实时。
 - **发布**：Actions 每天北京时间 04:00（UTC 20:00）跑价格、每小时跑可用率，
   `dist/` 以 orphan 单提交强推 `gh-pages` 分支——只存最新一份，仓库不膨胀。
   上一轮的 `state/` 随 gh-pages 一起发布，下一轮先取回，保证失败保留旧行和轮转累积。
@@ -53,6 +59,7 @@ vendor 抓取模块与 CF 版逐字共享（`src/vendors/`、`src/lib/`），只
 node scripts/fetch-prices.mjs            # 全量抓价格 + 构建 dist/
 ONLY=crab,kele node scripts/fetch-prices.mjs   # 抽样
 node scripts/health.mjs                  # 可用率一轮（轮转）
+node scripts/health-fast.mjs             # 快车道一轮（summary 厂商 24h）
 FULL=1 node scripts/health.mjs           # 可用率全量种子
 python3 -m http.server 8000 -d dist      # 本地看页面
 ```
