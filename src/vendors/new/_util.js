@@ -1,7 +1,7 @@
 // Helpers for the v10 new-vendor modules (own file; shared lib/* is read-only for these modules).
 import { makeRow, getJSON, getText, UA } from '../../lib/common.js';
 import { whitelistFamily } from '../../lib/whitelist.js';
-import { newapiTiers, publicGroups } from '../../lib/newapi.js';
+import { newapiTiers, publicGroups, groupPricingTiers, modelGroupRatio } from '../../lib/newapi.js';
 
 export { makeRow, getJSON, getText };
 /** cheap pre-filter: same family rule index.js applies later. whitelistFamily builds ~20 RegExps per call, so first drop
@@ -73,12 +73,17 @@ export function newapiX(opts) {
         if (!keep(m.model_name)) { filtered++; continue; }
         if (fixExpr && m.billing_expr) m.billing_expr = fixExpr(m.billing_expr);
         let tiers;
-        try { tiers = tiersOf(m); } catch (e) { skipped++; errors[e.message] = (errors[e.message] || 0) + 1; continue; }
+        try { tiers = tiersOf(m); } catch (e) { tiers = null; errors[e.message] = (errors[e.message] || 0) + 1; }
         const groups = publicGroups(api, m);
         if (!groups.length) { skipped++; continue; }
         for (const g of groups) {
-          const k = gr[g] * F;
-          for (const t of tiers) {
+          let gt = null;
+          try { gt = groupPricingTiers(m, g); } catch { gt = null; }
+          if (gt === 'skip') continue;
+          const k = (gt ? gt.k : modelGroupRatio(api, m, g, gr[g])) * F;
+          const useTiers = gt ? gt.tiers : tiers;
+          if (!useTiers) { skipped++; continue; }
+          for (const t of useTiers) {
             const f = v => (v == null ? null : v * k);
             rows.push(row(id, recharge, {
               sku: m.model_name, group: g, cond: `${g} 分组；${t.label}`, sym, vals: [f(t.in), f(t.out), f(t.cr)], today,

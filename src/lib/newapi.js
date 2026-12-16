@@ -17,3 +17,36 @@ export function publicGroups(api, m) {
   const gr = api.group_ratio || {};
   return (m.enable_groups || []).filter(g => g in gr);
 }
+
+/**
+ * Per-group pricing override (group_pricing[g], newer New-API forks e.g. yinziapi): the group has its own
+ * model_ratio/completion_ratio/cache_ratio or billing_expr, and effective_group_ratio replaces group_ratio[g].
+ * Display price = tiers × k (× currency factor), tiers in $ per 1M quota before k.
+ * Returns null when the model has no override for this group (caller falls back to top-level tiers × group_ratio),
+ * 'skip' when the override bills per-call (quota_type≠0) even if the top level is per-token.
+ */
+export function groupPricingTiers(m, g) {
+  const gp = m.group_pricing && m.group_pricing[g];
+  if (!gp || typeof gp !== 'object') return null;
+  if ((gp.quota_type || 0) !== 0) return 'skip';
+  const k = gp.effective_group_ratio ?? gp.base_group_ratio;
+  if (typeof k !== 'number') return null;
+  if (gp.billing_mode === 'tiered_expr' && gp.billing_expr) {
+    return { k, tiers: exprTiers(gp.billing_expr).map(t => ({ label: t.label, in: t.p, out: t.c, cr: t.cr ? t.cr : null })) };
+  }
+  if (gp.model_ratio != null) {
+    const i = gp.model_ratio * 2;
+    return { k, tiers: [{ label: '标准档', in: i, out: i * (gp.completion_ratio || 1), cr: gp.cache_ratio != null ? i * gp.cache_ratio : null }] };
+  }
+  return null;
+}
+
+/** Per-model group ratio override: m.group_ratio[g] or api.model_group_ratio[sku][g] replaces group_ratio[g]
+ *  (most entries equal group_ratio[g]; differing ones are real overrides, e.g. busapi 0.3 vs 1). */
+export function modelGroupRatio(api, m, g, fallback) {
+  const a = m.group_ratio && m.group_ratio[g];
+  if (typeof a === 'number') return a;
+  const b = api && api.model_group_ratio && api.model_group_ratio[m.model_name] && api.model_group_ratio[m.model_name][g];
+  if (typeof b === 'number') return b;
+  return fallback;
+}

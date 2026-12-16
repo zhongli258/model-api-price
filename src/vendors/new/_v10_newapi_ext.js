@@ -1,7 +1,7 @@
 // v10 helper (own file; does not touch shared libs): New-API style runner with explicit label/source/recharge,
 // whitelist pre-filter, per-model group-ratio overrides and extra context tiers.
 import { getJSON, makeRow } from '../../lib/common.js';
-import { newapiTiers } from '../../lib/newapi.js';
+import { newapiTiers, groupPricingTiers, modelGroupRatio } from '../../lib/newapi.js';
 import { whitelistFamily } from '../../lib/whitelist.js';
 
 /** stamp the 充值比例 column (values[10]); makeRow only reads it from meta.js, which lacks new vendors */
@@ -47,7 +47,7 @@ export function newapiExt(opts) {
       for (const m of api.data) {
         if (!whitelistFamily(m.model_name)) { filtered++; continue; } // pre-filter (index.js applies the whitelist again)
         let tiers;
-        try { tiers = tiersOf(m, api); } catch (e) { skipped++; errors[e.message] = (errors[e.message] || 0) + 1; continue; }
+        try { tiers = tiersOf(m, api); } catch (e) { tiers = null; errors[e.message] = (errors[e.message] || 0) + 1; }
         let groups = groupsOf(m, api);
         if (opts.mode === 'lowest-group' && groups.length > 1) {
           const lo = groups.reduce((a, b) => (b.k < a.k ? b : a), groups[0]);
@@ -55,8 +55,13 @@ export function newapiExt(opts) {
         }
         if (!groups.length) { skipped++; errors['no public group'] = (errors['no public group'] || 0) + 1; continue; }
         for (const G of groups) {
-          const k = G.k * F;
-          for (const t of tiers) {
+          let gt = null;
+          try { gt = groupPricingTiers(m, G.g); } catch { gt = null; }
+          if (gt === 'skip') continue;
+          const k = (gt ? gt.k : modelGroupRatio(api, m, G.g, G.k)) * F;
+          const useTiers = gt ? gt.tiers : tiers;
+          if (!useTiers) { skipped++; continue; }
+          for (const t of useTiers) {
             const f = v => (v == null ? null : (opts.round ? opts.round(v * k) : v * k));
             const extra = opts.noteOf ? opts.noteOf(m, G, api) : '';
             rows.push(withRecharge(makeRow(id, {
