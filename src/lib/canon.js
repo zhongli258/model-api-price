@@ -45,7 +45,10 @@ const VARIANT_WORDS = ['uncensored', 'abliterated', 'advisor', 'free', 'build-fa
   'orbit', 'ultra', 'pj', 'zj', 'global', 'aix', 'lingxi', 'wps', 'healthcare', 'law', 'rosalind',
   // 2026-12-16 full-pool batch junk variants
   '1m', 'go', 'liang', 'quantity', 'ov', 'hs', 'sg', 'un', 'hc', 'az', 'aeon', 'a6', 'vt', 'pack',
-  '按量', 'codex', 'heavy', '三倍速版', 'value', 'coding', 'amx', 'nsfw', '3rd', '自部署后训练', '自部署', 'thinning'];
+  '按量', 'codex', 'heavy', '三倍速版', 'value', 'coding', 'amx', 'nsfw', '3rd', '自部署后训练', '自部署', 'thinning',
+  // 2026-12-16 expansion batch junk variants (channel/mode suffixes)
+  'azure', 'special', 'yuholt', 'supergrok', 'selfhost', 'count', 'enterprise', 'canvas', 'deepsearch',
+  'extended', 'anti-truncation', 'express', 'cc', 'asr', 'ocr', 'ark', 'ds1017', '12x', 'gao', 'nv', 'file', '23', '60', '2\.5'];
 const VARIANT_RE = new RegExp('-(' + VARIANT_WORDS.join('|') + ')$');
 
 function stripOnce(s, tags) {
@@ -132,6 +135,7 @@ export function canonOf(sku) {
   s = s.replace(/^(gpt-\d+(?:\.\d+)?)(sol|terra|luna|astra)(?=-|$)/, '$1-$2'); // v18: gpt-6sol-max → gpt-6-sol
   s = s.replace(/^claude-(\d+(?:[.-]\d+)?)-(opus|sonnet|haiku|fable|mythos)(?=-|$)/, (m0, v, t) => 'claude-' + t + '-' + v.replace('-', '.')); // v19c: claude-5.5-haiku / claude-5-5-haiku → claude-haiku-5.5
   s = s.replace(/-(cabon|carbo)(?=-|$)/, '-carbon'); // v19d: vendor misspellings of Carbon
+  s = s.replace(/-so1(?=-|$)/, '-sol'); // 2026-12-16: vendor misspelling of Sol
   while ((m = /:([a-z0-9-]+)$/.exec(s))) { tags.suffix.push(m[1]); s = s.slice(0, m.index); }
   for (let i = 0; i < 4; i++) { // leading channel tags (kiro-, coding-) and price tiers (economy-, 特价-)
     if ((m = LEAD_CHANNEL.exec(s))) { tags.channel.push(m[1]); s = s.slice(m[0].length); continue; }

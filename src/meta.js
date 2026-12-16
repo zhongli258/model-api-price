@@ -4270,5 +4270,576 @@ export default {
   "label": "[BunnyClaude](https://bunnyclaude.cc/)",
   "source": "[模型广场](https://bunnyclaude.cc/model-plaza) · [公开 API](https://bunnyclaude.cc/api/v1/model-plaza)",
   "recharge": "未找到公开比例（页面按 $ 显示）"
+ },
+ // expand-2026-12-16 batch
+ "meinianda": {
+  "label": "[Meinianda AI](https://meinianda.top/)",
+  "source": "[模型广场](https://meinianda.top/pricing) · [公开 API](https://meinianda.top/api/pricing)",
+  "recharge": "¥1 = $1 额度（/api/status price 1）"
+ },
+ "bjhuiqu": {
+  "label": "[汇取云 API源头批发](https://api.bjhuiqu.net/)",
+  "source": "[模型广场](https://api.bjhuiqu.net/pricing) · [公开 API](https://api.bjhuiqu.net/api/pricing)",
+  "recharge": "未找到公开比例（站内额度以人民币显示，汇率设置 1）"
+ },
+ "llmgw": {
+  "label": "[顾得api](https://api.llmgw.xyz/)",
+  "source": "[模型广场](https://api.llmgw.xyz/pricing) · [公开 API](https://api.llmgw.xyz/api/pricing)",
+  "recharge": "¥1 = $1 额度（/api/status price 1）"
+ },
+ "jiandanapi": {
+  "label": "[简单API](https://jiandanapi.com/)",
+  "source": "[模型广场](https://jiandanapi.com/pricing) · [公开 API](https://jiandanapi.com/api/pricing)",
+  "recharge": "¥7.3 = $1 额度（/api/status price 7.3）"
+ },
+ "synapseai": {
+  "label": "[Synapse](https://synapse-ai.uk/)",
+  "source": "[模型广场](https://synapse-ai.uk/pricing) · [公开 API](https://synapse-ai.uk/api/pricing)",
+  "recharge": "¥1 = $1 额度（/api/status price 1）"
+ },
+ "ytokenai": {
+  "label": "[YToken](https://ytokenai.top/)",
+  "source": "[模型广场](https://ytokenai.top/pricing) · [公开 API](https://ytokenai.top/api/pricing)",
+  "recharge": "未找到公开比例（站内额度以人民币显示，汇率设置 1）"
+ },
+ "zorv": {
+  "label": "[星辰API](https://zorv.cc/)",
+  "source": "[模型广场](https://zorv.cc/pricing) · [公开 API](https://zorv.cc/api/pricing)",
+  "recharge": "¥1 = $1 额度（/api/status price 1）"
+ },
+ "erisedai": {
+  "label": "[Mrouter by Erised AI](https://api.erisedai.com/)",
+  "source": "[模型广场](https://api.erisedai.com/pricing) · [公开 API](https://api.erisedai.com/api/pricing)",
+  "recharge": "¥7.3 = $1 额度（/api/status price 7.3）"
+ },
+ "novaapi": {
+  "label": "[NovaAPI/Novabridge](https://novaapi.ai/)",
+  "source": "[模型广场](https://novaapi.ai/pricing) · [公开 API](https://novaapi.ai/api/pricing)",
+  "recharge": "¥1 = $1 额度（/api/status price 1）"
+ },
+ "ota1245": {
+  "label": "[砂糖酒馆](https://ai.ota1245.top/)",
+  "source": "[模型广场](https://ai.ota1245.top/pricing) · [公开 API](https://ai.ota1245.top/api/pricing)",
+  "recharge": "¥1 = $1 额度（/api/status price 1）"
+ },
+ "zfox": {
+  "label": "[ZFox 九尾](https://www.zfox.uk/)",
+  "source": "[模型广场](https://www.zfox.uk/pricing) · [公开 API](https://www.zfox.uk/api/pricing)",
+  "recharge": "¥1 = $1 额度（/api/status price 1）"
+ },
+ "d1api": {
+  "label": "[D1 api](https://d1api.xin/)",
+  "source": "[模型广场](https://d1api.xin/pricing) · [公开 API](https://d1api.xin/api/pricing)",
+  "recharge": "未找到公开比例（站内额度以人民币显示，汇率设置 1）"
+ },
+ "loopapi": {
+  "label": "[Loop API](https://loopapi.cn/)",
+  "source": "[模型广场](https://loopapi.cn/pricing) · [公开 API](https://loopapi.cn/api/pricing)",
+  "recharge": "未找到公开比例（站内额度以人民币显示，汇率设置 1）"
+ },
+ "essapi": {
+  "label": "[Ess-Api](https://essapi.uno/)",
+  "source": "[模型广场](https://essapi.uno/pricing) · [公开 API](https://essapi.uno/api/pricing)",
+  "recharge": "¥1 = $1 额度（/api/status price 1）"
+ },
+ "v1key": {
+  "label": "[1Key](https://1key.my/)",
+  "source": "[模型广场](https://1key.my/pricing) · [公开 API](https://1key.my/api/pricing)",
+  "recharge": "¥1 = $1 额度（/api/status price 1）"
+ },
+ "nodexapi": {
+  "label": "[NodeX](https://api.nodexapi.it.com/)",
+  "source": "[模型广场](https://api.nodexapi.it.com/pricing) · [公开 API](https://api.nodexapi.it.com/api/pricing)",
+  "recharge": "¥1 = $1 额度（/api/status price 1）"
+ },
+ "koiowl": {
+  "label": "[api.koiowl.com](https://api.koiowl.com/)",
+  "source": "[模型广场](https://api.koiowl.com/pricing) · [公开 API](https://api.koiowl.com/api/pricing)",
+  "recharge": "¥7.3 = $1 额度（/api/status price 7.3）"
+ },
+ "banyane": {
+  "label": "[Banyane 模型网关](https://api.banyane.top/)",
+  "source": "[模型广场](https://api.banyane.top/pricing) · [公开 API](https://api.banyane.top/api/pricing)",
+  "recharge": "未找到公开比例（站内额度以人民币显示，汇率设置 1）"
+ },
+ "lingxiaihub": {
+  "label": "[Lingxi AI](https://api.lingxiaihub.com/)",
+  "source": "[模型广场](https://api.lingxiaihub.com/pricing) · [公开 API](https://api.lingxiaihub.com/api/pricing)",
+  "recharge": "¥1 = $1 额度（/api/status price 1）"
+ },
+ "xiaoma": {
+  "label": "[小马API](https://xiaoma.best/)",
+  "source": "[模型广场](https://xiaoma.best/pricing) · [公开 API](https://xiaoma.best/api/pricing)",
+  "recharge": "¥1 = $1 额度（/api/status price 1）"
+ },
+ "deepkey": {
+  "label": "[deepkey.top](https://deepkey.top/)",
+  "source": "[模型广场](https://deepkey.top/pricing) · [公开 API](https://deepkey.top/api/pricing)",
+  "recharge": "¥1 = $1 额度（/api/status price 1）"
+ },
+ "tkapi": {
+  "label": "[TK API](https://ai.tkapi.site/)",
+  "source": "[模型广场](https://ai.tkapi.site/model-plaza) · [公开 API](https://ai.tkapi.site/api/v1/model-plaza)",
+  "recharge": "未找到公开比例（页面按 $ 显示）"
+ },
+ "xuegaoai": {
+  "label": "[雪糕AI](https://xuegaoai.com/)",
+  "source": "[模型广场](https://xuegaoai.com/pricing) · [公开 API](https://xuegaoai.com/api/pricing)",
+  "recharge": "¥7 = $1 额度（/api/status price 7）"
+ },
+ "jucute": {
+  "label": "[Lbwnb API](https://lbwnb.jucute.online/)",
+  "source": "[模型广场](https://lbwnb.jucute.online/pricing) · [公开 API](https://lbwnb.jucute.online/api/pricing)",
+  "recharge": "¥1 = $1 额度（/api/status price 1）"
+ },
+ "zdxjl": {
+  "label": "[绿萝中转站](https://zdxjl.com/)",
+  "source": "[模型广场](https://zdxjl.com/model-plaza) · [公开 API](https://zdxjl.com/api/v1/model-plaza)",
+  "recharge": "未找到公开比例（页面按 $ 显示）"
+ },
+ "aigcbest": {
+  "label": "[钱多多 API](https://api2.aigcbest.top/)",
+  "source": "[模型广场](https://api2.aigcbest.top/pricing) · [公开 API](https://api2.aigcbest.top/api/pricing)",
+  "recharge": "¥3.5 = $1 额度（/api/status price 3.5）"
+ },
+ "v26j": {
+  "label": "[26j・AI 模型中转站](https://www.26j.cn/)",
+  "source": "[模型广场](https://www.26j.cn/model-plaza) · [公开 API](https://www.26j.cn/api/v1/model-plaza)",
+  "recharge": "未找到公开比例（页面按 $ 显示）"
+ },
+ "tianshuapi": {
+  "label": "[天枢 API](https://tianshuapi.top/)",
+  "source": "[模型广场](https://tianshuapi.top/model-plaza) · [公开 API](https://tianshuapi.top/api/v1/model-plaza)",
+  "recharge": "未找到公开比例（页面按 $ 显示）"
+ },
+ "nat6": {
+  "label": "[算力橙](https://pro.nat6.net/)",
+  "source": "[模型广场](https://pro.nat6.net/pricing) · [公开 API](https://pro.nat6.net/api/pricing)",
+  "recharge": "未找到公开比例（站内额度以人民币显示，汇率设置 7.3）"
+ },
+ "dpdns2": {
+  "label": "[BuaGa API](https://buaga.dpdns.org/)",
+  "source": "[模型广场](https://buaga.dpdns.org/model-plaza) · [公开 API](https://buaga.dpdns.org/api/v1/model-plaza)",
+  "recharge": "未找到公开比例（页面按 $ 显示）"
+ },
+ "gaoai": {
+  "label": "[高校版大模型共享站](https://apiapi.gaoai.pro/)",
+  "source": "[模型广场](https://apiapi.gaoai.pro/pricing) · [公开 API](https://apiapi.gaoai.pro/api/pricing)",
+  "recharge": "¥0.5 = $1 额度（/api/status price 0.5）"
+ },
+ "v790053500": {
+  "label": "[鑫旺Neko API](https://790053500.com/)",
+  "source": "[模型广场](https://790053500.com/model-plaza) · [公开 API](https://790053500.com/api/v1/model-plaza)",
+  "recharge": "未找到公开比例（页面按 $ 显示）"
+ },
+ "chyyds": {
+  "label": "[天启星](https://token.chyyds.com/)",
+  "source": "[模型广场](https://token.chyyds.com/model-plaza) · [公开 API](https://token.chyyds.com/api/v1/model-plaza)",
+  "recharge": "未找到公开比例（页面按 $ 显示）"
+ },
+ "treerouter": {
+  "label": "[TreeRouter](https://treerouter.com/)",
+  "source": "[模型广场](https://treerouter.com/pricing) · [公开 API](https://treerouter.com/api/pricing)",
+  "recharge": "¥7 = $1 额度（/api/status price 7）"
+ },
+ "zcloudapi": {
+  "label": "[ZCloudAPI](https://api.zcloudapi.com/)",
+  "source": "[模型广场](https://api.zcloudapi.com/pricing) · [公开 API](https://api.zcloudapi.com/api/pricing)",
+  "recharge": "未找到公开比例（站内额度以人民币显示，汇率设置 7.3）"
+ },
+ "mivioapi": {
+  "label": "[弥桥 Mivio](https://mivioapi.com/)",
+  "source": "[模型广场](https://mivioapi.com/model-plaza) · [公开 API](https://mivioapi.com/api/v1/model-plaza)",
+  "recharge": "未找到公开比例（页面按 $ 显示）"
+ },
+ "topapiai": {
+  "label": "[Top API](https://topapiai.com/)",
+  "source": "[模型广场](https://topapiai.com/pricing) · [公开 API](https://topapiai.com/api/pricing)",
+  "recharge": "¥7 = $1 额度（/api/status price 7）"
+ },
+ "augmentproxy": {
+  "label": "[Tiny Buddy API](https://api.augmentproxy.top/)",
+  "source": "[模型广场](https://api.augmentproxy.top/pricing) · [公开 API](https://api.augmentproxy.top/api/pricing)",
+  "recharge": "¥1 = $1 额度（/api/status price 1）"
+ },
+ "windking": {
+  "label": "[凌风AI](https://ai.windking.shop/)",
+  "source": "[模型广场](https://ai.windking.shop/model-plaza) · [公开 API](https://ai.windking.shop/api/v1/model-plaza)",
+  "recharge": "未找到公开比例（页面按 $ 显示）"
+ },
+ "zhongkeyunx": {
+  "label": "[中科云星大模型](https://www.zhongkeyunx.com/)",
+  "source": "[模型广场](https://www.zhongkeyunx.com/pricing) · [公开 API](https://www.zhongkeyunx.com/api/pricing)",
+  "recharge": "未找到公开比例（站内额度以人民币显示，汇率设置 1）"
+ },
+ "xingqiaoapi": {
+  "label": "[星桥AI](https://xingqiaoapi.lol/)",
+  "source": "[模型广场](https://xingqiaoapi.lol/model-plaza) · [公开 API](https://xingqiaoapi.lol/api/v1/model-plaza)",
+  "recharge": "未找到公开比例（页面按 $ 显示）"
+ },
+ "apiserver": {
+  "label": "[万象AI](https://ai.api-server.cc/)",
+  "source": "[模型广场](https://ai.api-server.cc/model-plaza) · [公开 API](https://ai.api-server.cc/api/v1/model-plaza)",
+  "recharge": "未找到公开比例（页面按 $ 显示）"
+ },
+ "cherryin": {
+  "label": "[CherryIN](https://open.cherryin.ai/)",
+  "source": "[模型广场](https://open.cherryin.ai/pricing) · [公开 API](https://open.cherryin.ai/api/pricing)",
+  "recharge": "¥6.78 = $1 额度（/api/status price 6.78）"
+ },
+ "ezaigc": {
+  "label": "[AIGC Pro](https://esa.ezaigc.cn/)",
+  "source": "[模型广场](https://esa.ezaigc.cn/pricing) · [公开 API](https://esa.ezaigc.cn/api/pricing)",
+  "recharge": "未找到公开比例（站内额度以人民币显示，汇率设置 1）"
+ },
+ "blue1": {
+  "label": "[蓝色](https://ai.blue1.top/)",
+  "source": "[模型广场](https://ai.blue1.top/model-plaza) · [公开 API](https://ai.blue1.top/api/v1/model-plaza)",
+  "recharge": "未找到公开比例（页面按 $ 显示）"
+ },
+ "unodetech": {
+  "label": "[算力仓](https://www.unodetech.xyz/)",
+  "source": "[模型广场](https://www.unodetech.xyz/pricing) · [公开 API](https://www.unodetech.xyz/api/pricing)",
+  "recharge": "¥7.3 = $1 额度（/api/status price 7.3）"
+ },
+ "ahao": {
+  "label": "[ahaoAPI](https://ahao.online/)",
+  "source": "[模型广场](https://ahao.online/model-plaza) · [公开 API](https://ahao.online/api/v1/model-plaza)",
+  "recharge": "未找到公开比例（页面按 $ 显示）"
+ },
+ "yunmian": {
+  "label": "[云棉 API](https://yunmian.tech/)",
+  "source": "[模型广场](https://yunmian.tech/pricing) · [公开 API](https://yunmian.tech/api/pricing)",
+  "recharge": "¥1 = $1 额度（/api/status price 1）"
+ },
+ "kggg": {
+  "label": "[KGGG](https://kggg.net/)",
+  "source": "[模型广场](https://kggg.net/model-plaza) · [公开 API](https://kggg.net/api/v1/model-plaza)",
+  "recharge": "未找到公开比例（页面按 $ 显示）"
+ },
+ "ncncapi2": {
+  "label": "[NC API](https://ncncapi.top/)",
+  "source": "[模型广场](https://ncncapi.top/model-plaza) · [公开 API](https://ncncapi.top/api/v1/model-plaza)",
+  "recharge": "未找到公开比例（页面按 $ 显示）"
+ },
+ "whatsxai": {
+  "label": "[whatsxai](https://www.whatsxai.com/)",
+  "source": "[模型广场](https://www.whatsxai.com/pricing) · [公开 API](https://www.whatsxai.com/api/pricing)",
+  "recharge": "未找到公开比例（站内额度以人民币显示，汇率设置 1）"
+ },
+ "aijump": {
+  "label": "[AIJump](https://api.aijump.cc/)",
+  "source": "[模型广场](https://api.aijump.cc/pricing) · [公开 API](https://api.aijump.cc/api/pricing)",
+  "recharge": "¥7.3 = $1 额度（/api/status price 7.3）"
+ },
+ "peroai": {
+  "label": "[peroai](https://api.peroai.cc/)",
+  "source": "[模型广场](https://api.peroai.cc/pricing) · [公开 API](https://api.peroai.cc/api/pricing)",
+  "recharge": "¥1 = $1 额度（/api/status price 1）"
+ },
+ "codingrouter": {
+  "label": "[CodingRouter API](https://api.codingrouter.ai/)",
+  "source": "[模型广场](https://api.codingrouter.ai/pricing) · [公开 API](https://api.codingrouter.ai/api/pricing)",
+  "recharge": "¥1 = $1 额度（/api/status price 1）"
+ },
+ "wegoo2": {
+  "label": "[Wegoo.ai](https://ai.wegoo.site/)",
+  "source": "[模型广场](https://ai.wegoo.site/pricing) · [公开 API](https://ai.wegoo.site/api/pricing)",
+  "recharge": "未找到公开比例（站内额度以人民币显示，汇率设置 1）"
+ },
+ "busapi2": {
+  "label": "[BusAPI](https://linshi.busapi.ai/)",
+  "source": "[模型广场](https://linshi.busapi.ai/pricing) · [公开 API](https://linshi.busapi.ai/api/pricing)",
+  "recharge": "未找到公开比例（站内额度以人民币显示，汇率设置 7）"
+ },
+ "cnmoai": {
+  "label": "[HoshinoAz](https://cnmoai.com/)",
+  "source": "[模型广场](https://cnmoai.com/model-plaza) · [公开 API](https://cnmoai.com/api/v1/model-plaza)",
+  "recharge": "未找到公开比例（页面按 $ 显示）"
+ },
+ "monkeytools": {
+  "label": "[iKun API](https://api.monkey-tools.cn/)",
+  "source": "[模型广场](https://api.monkey-tools.cn/pricing) · [公开 API](https://api.monkey-tools.cn/api/pricing)",
+  "recharge": "未找到公开比例（站内额度以人民币显示，汇率设置 1）"
+ },
+ "banxiahub": {
+  "label": "[半夏AI](https://banxiahub.com/)",
+  "source": "[模型广场](https://banxiahub.com/pricing) · [公开 API](https://banxiahub.com/api/pricing)",
+  "recharge": "未找到公开比例（站内额度以人民币显示，汇率设置 1）"
+ },
+ "apix2": {
+  "label": "[APIX](https://api-x.uk/)",
+  "source": "[模型广场](https://api-x.uk/pricing) · [公开 API](https://api-x.uk/api/pricing)",
+  "recharge": "¥0.2 = $1 额度（/api/status price 0.2）"
+ },
+ "tidaltail": {
+  "label": "[TidalTail](https://direct.tidaltail.cc/)",
+  "source": "[模型广场](https://direct.tidaltail.cc/model-plaza) · [公开 API](https://direct.tidaltail.cc/api/v1/model-plaza)",
+  "recharge": "未找到公开比例（页面按 $ 显示）"
+ },
+ "starunion": {
+  "label": "[www.starunion.net](https://www.starunion.net/)",
+  "source": "[模型广场](https://www.starunion.net/pricing) · [公开 API](https://www.starunion.net/api/pricing)",
+  "recharge": "¥7.3 = $1 额度（/api/status price 7.3）"
+ },
+ "vibeapi": {
+  "label": "[VibeAPI](https://vibeapi.cc/)",
+  "source": "[模型广场](https://vibeapi.cc/pricing) · [公开 API](https://vibeapi.cc/api/pricing)",
+  "recharge": "未找到公开比例（站内额度以人民币显示，汇率设置 1）"
+ },
+ "guqichi": {
+  "label": "[七池的API中转站](https://api.guqichi.com/)",
+  "source": "[模型广场](https://api.guqichi.com/model-plaza) · [公开 API](https://api.guqichi.com/api/v1/model-plaza)",
+  "recharge": "未找到公开比例（页面按 $ 显示）"
+ },
+ "apixianren": {
+  "label": "[API仙人](https://apixianren.com/)",
+  "source": "[模型广场](https://apixianren.com/pricing) · [公开 API](https://apixianren.com/api/pricing)",
+  "recharge": "¥7.3 = $1 额度（/api/status price 7.3）"
+ },
+ "dpccgaming": {
+  "label": "[DPCC API](https://origin-api.dpccgaming.xyz/)",
+  "source": "[模型广场](https://origin-api.dpccgaming.xyz/pricing) · [公开 API](https://origin-api.dpccgaming.xyz/api/pricing)",
+  "recharge": "未找到公开比例（站内额度以人民币显示，汇率设置 1）"
+ },
+ "tokenbox": {
+  "label": "[TokenBox](https://tokenbox.you/)",
+  "source": "[模型广场](https://tokenbox.you/pricing) · [公开 API](https://tokenbox.you/api/pricing)",
+  "recharge": "¥1 = $1 额度（/api/status price 1）"
+ },
+ "v56api": {
+  "label": "[56api](https://56api.cc/)",
+  "source": "[模型广场](https://56api.cc/model-plaza) · [公开 API](https://56api.cc/api/v1/model-plaza)",
+  "recharge": "未找到公开比例（页面按 $ 显示）"
+ },
+ "uxgzs": {
+  "label": "[Bs](https://sub.uxgzs.cn/)",
+  "source": "[模型广场](https://sub.uxgzs.cn/model-plaza) · [公开 API](https://sub.uxgzs.cn/api/v1/model-plaza)",
+  "recharge": "未找到公开比例（页面按 $ 显示）"
+ },
+ "aixor2": {
+  "label": "[AiXor 大模型云](https://aixor.cc/)",
+  "source": "[模型广场](https://aixor.cc/pricing) · [公开 API](https://aixor.cc/api/pricing)",
+  "recharge": "¥0.2 = $1 额度（/api/status price 0.2）"
+ },
+ "buzzai2": {
+  "label": "[Buzz · AI](https://api.buzzai.cc/)",
+  "source": "[模型广场](https://api.buzzai.cc/pricing) · [公开 API](https://api.buzzai.cc/api/pricing)",
+  "recharge": "¥1 = $1 额度（/api/status price 1）"
+ },
+ "apimoyu": {
+  "label": "[墨鱼Ai](https://apimoyu.com/)",
+  "source": "[模型广场](https://apimoyu.com/model-plaza) · [公开 API](https://apimoyu.com/api/v1/model-plaza)",
+  "recharge": "未找到公开比例（页面按 $ 显示）"
+ },
+ "yunzhouapi2": {
+  "label": "[云舟API](https://www.yunzhouapi.com/)",
+  "source": "[模型广场](https://www.yunzhouapi.com/pricing) · [公开 API](https://www.yunzhouapi.com/api/pricing)",
+  "recharge": "未找到公开比例（站内额度以人民币显示，汇率设置 1）"
+ },
+ "yunqiaoapi": {
+  "label": "[云桥](https://www.yunqiaoapi.com/)",
+  "source": "[模型广场](https://www.yunqiaoapi.com/pricing) · [公开 API](https://www.yunqiaoapi.com/api/pricing)",
+  "recharge": "¥7.3 = $1 额度（/api/status price 7.3）"
+ },
+ "fluapi": {
+  "label": "[Flu API](https://www.fluapi.com/)",
+  "source": "[模型广场](https://www.fluapi.com/pricing) · [公开 API](https://www.fluapi.com/api/pricing)",
+  "recharge": "¥7.3 = $1 额度（/api/status price 7.3）"
+ },
+ "o10": {
+  "label": "[哈基米biu](https://api.o10.top/)",
+  "source": "[模型广场](https://api.o10.top/model-plaza) · [公开 API](https://api.o10.top/api/v1/model-plaza)",
+  "recharge": "未找到公开比例（页面按 $ 显示）"
+ },
+ "mhoo": {
+  "label": "[MHOO API](https://api.mhoo.cc/)",
+  "source": "[模型广场](https://api.mhoo.cc/pricing) · [公开 API](https://api.mhoo.cc/api/pricing)",
+  "recharge": "未找到公开比例（站内额度以人民币显示，汇率设置 1）"
+ },
+ "cheapai2": {
+  "label": "[cheapai.io](https://cheapai.io/)",
+  "source": "[模型广场](https://cheapai.io/pricing) · [公开 API](https://cheapai.io/api/pricing)",
+  "recharge": "¥7.3 = $1 额度（/api/status price 7.3）"
+ },
+ "nexfaro2": {
+  "label": "[nexfaro 探索科技](https://us.nexfaro.com/)",
+  "source": "[模型广场](https://us.nexfaro.com/model-plaza) · [公开 API](https://us.nexfaro.com/api/v1/model-plaza)",
+  "recharge": "未找到公开比例（页面按 $ 显示）"
+ },
+ "zashmodel": {
+  "label": "[Zashmodel](https://zashmodel.com/)",
+  "source": "[模型广场](https://zashmodel.com/pricing) · [公开 API](https://zashmodel.com/api/pricing)",
+  "recharge": "¥1 = $1 额度（/api/status price 1）"
+ },
+ "homepool": {
+  "label": "[方塘](https://homepool.cloud/)",
+  "source": "[模型广场](https://homepool.cloud/model-plaza) · [公开 API](https://homepool.cloud/api/v1/model-plaza)",
+  "recharge": "未找到公开比例（页面按 $ 显示）"
+ },
+ "v888aix": {
+  "label": "[AIX](https://api.888aix.cn/)",
+  "source": "[模型广场](https://api.888aix.cn/pricing) · [公开 API](https://api.888aix.cn/api/pricing)",
+  "recharge": "¥0.5 = $1 额度（/api/status price 0.5）"
+ },
+ "hoolooai2": {
+  "label": "[葫芦AI 源头算力](https://direct.hoolooai.com/)",
+  "source": "[模型广场](https://direct.hoolooai.com/model-plaza) · [公开 API](https://direct.hoolooai.com/api/v1/model-plaza)",
+  "recharge": "未找到公开比例（页面按 $ 显示）"
+ },
+ "wxkjwlw": {
+  "label": "[QuantumHub 量子枢纽](https://token.wxkjwlw.com/)",
+  "source": "[模型广场](https://token.wxkjwlw.com/pricing) · [公开 API](https://token.wxkjwlw.com/api/pricing)",
+  "recharge": "未找到公开比例（站内额度以人民币显示，汇率设置 7）"
+ },
+ "yanglabs": {
+  "label": "[优汇API](https://yanglabs.top/)",
+  "source": "[模型广场](https://yanglabs.top/pricing) · [公开 API](https://yanglabs.top/api/pricing)",
+  "recharge": "¥1 = $1 额度（/api/status price 1）"
+ },
+ "tianjixin": {
+  "label": "[天基心](https://api.tianjixin.top/)",
+  "source": "[模型广场](https://api.tianjixin.top/model-plaza) · [公开 API](https://api.tianjixin.top/api/v1/model-plaza)",
+  "recharge": "未找到公开比例（页面按 $ 显示）"
+ },
+ "kktyh": {
+  "label": "[天衍会](https://kktyh.com/)",
+  "source": "[模型广场](https://kktyh.com/model-plaza) · [公开 API](https://kktyh.com/api/v1/model-plaza)",
+  "recharge": "未找到公开比例（页面按 $ 显示）"
+ },
+ "axoai": {
+  "label": "[AxoAI](https://axoai.cc/)",
+  "source": "[模型广场](https://axoai.cc/pricing) · [公开 API](https://axoai.cc/api/pricing)",
+  "recharge": "¥1 = $1 额度（/api/status price 1）"
+ },
+ "lingzhan": {
+  "label": "[灵栈AI](https://www.lingzhan.top/)",
+  "source": "[模型广场](https://www.lingzhan.top/model-plaza) · [公开 API](https://www.lingzhan.top/api/v1/model-plaza)",
+  "recharge": "未找到公开比例（页面按 $ 显示）"
+ },
+ "linksub2": {
+  "label": "[LinkSub](https://api.linksub.fun/)",
+  "source": "[模型广场](https://api.linksub.fun/pricing) · [公开 API](https://api.linksub.fun/api/pricing)",
+  "recharge": "未找到公开比例（站内额度以人民币显示，汇率设置 1）"
+ },
+ "maidoucoding": {
+  "label": "[MdCoding](https://maidoucoding.online/)",
+  "source": "[模型广场](https://maidoucoding.online/pricing) · [公开 API](https://maidoucoding.online/api/pricing)",
+  "recharge": "¥7.3 = $1 额度（/api/status price 7.3）"
+ },
+ "v888425": {
+  "label": "[智连API](https://api.888425.xyz/)",
+  "source": "[模型广场](https://api.888425.xyz/pricing) · [公开 API](https://api.888425.xyz/api/pricing)",
+  "recharge": "¥7.3 = $1 额度（/api/status price 7.3）"
+ },
+ "modoapi": {
+  "label": "[MODORA｜模多拉](https://modoapi.com/)",
+  "source": "[模型广场](https://modoapi.com/model-plaza) · [公开 API](https://modoapi.com/api/v1/model-plaza)",
+  "recharge": "未找到公开比例（页面按 $ 显示）"
+ },
+ "noonoo": {
+  "label": "[noonoo](https://noonoo.ai/)",
+  "source": "[模型广场](https://noonoo.ai/pricing) · [公开 API](https://noonoo.ai/api/pricing)",
+  "recharge": "¥6.8 = $1 额度（/api/status price 6.8）"
+ },
+ "deponia": {
+  "label": "[德波尼亚](https://www.deponia.me/)",
+  "source": "[模型广场](https://www.deponia.me/model-plaza) · [公开 API](https://www.deponia.me/api/v1/model-plaza)",
+  "recharge": "未找到公开比例（页面按 $ 显示）"
+ },
+ "ekti": {
+  "label": "[AI Chat](https://chat.ekti.cc/)",
+  "source": "[模型广场](https://chat.ekti.cc/pricing) · [公开 API](https://chat.ekti.cc/api/pricing)",
+  "recharge": "未找到公开比例（站内额度以人民币显示，汇率设置 1）"
+ },
+ "wandaoyun": {
+  "label": "[万道云](https://gate.wandaoyun.com/)",
+  "source": "[模型广场](https://gate.wandaoyun.com/pricing) · [公开 API](https://gate.wandaoyun.com/api/pricing)",
+  "recharge": "未找到公开比例（站内额度以人民币显示，汇率设置 7.3）"
+ },
+ "xcmfapi": {
+  "label": "[XCMF API](https://www.xcmfapi.com/)",
+  "source": "[模型广场](https://www.xcmfapi.com/model-plaza) · [公开 API](https://www.xcmfapi.com/api/v1/model-plaza)",
+  "recharge": "未找到公开比例（页面按 $ 显示）"
+ },
+ "weclawapi": {
+  "label": "[WeClaw AI](https://weclawapi.com/)",
+  "source": "[模型广场](https://weclawapi.com/pricing) · [公开 API](https://weclawapi.com/api/pricing)",
+  "recharge": "¥0.2 = $1 额度（/api/status price 0.2）"
+ },
+ "kokomiapi2": {
+  "label": "[Kokomi API](https://kokomi-api.cc/)",
+  "source": "[模型广场](https://kokomi-api.cc/pricing) · [公开 API](https://kokomi-api.cc/api/pricing)",
+  "recharge": "未找到公开比例（站内额度以人民币显示，汇率设置 1）"
+ },
+ "tianshu2": {
+  "label": "[天枢](https://tian-shu.org/)",
+  "source": "[模型广场](https://tian-shu.org/pricing) · [公开 API](https://tian-shu.org/api/pricing)",
+  "recharge": "¥1 = $1 额度（/api/status price 1）"
+ },
+ "wwwcxapi": {
+  "label": "[CX.API](https://api.www-cx-api.cn.mt/)",
+  "source": "[模型广场](https://api.www-cx-api.cn.mt/model-plaza) · [公开 API](https://api.www-cx-api.cn.mt/api/v1/model-plaza)",
+  "recharge": "未找到公开比例（页面按 $ 显示）"
+ },
+ "wanweiai2": {
+  "label": "[万维AI](https://www.wanweiai.top/)",
+  "source": "[模型广场](https://www.wanweiai.top/pricing) · [公开 API](https://www.wanweiai.top/api/pricing)",
+  "recharge": "¥1 = $1 额度（/api/status price 1）"
+ },
+ "tokenhub": {
+  "label": "[TokenHub](https://api.token-hub.top/)",
+  "source": "[模型广场](https://api.token-hub.top/model-plaza) · [公开 API](https://api.token-hub.top/api/v1/model-plaza)",
+  "recharge": "未找到公开比例（页面按 $ 显示）"
+ },
+ "x1998822": {
+  "label": "[pikaqiu](https://api.x1998822.xyz/)",
+  "source": "[模型广场](https://api.x1998822.xyz/model-plaza) · [公开 API](https://api.x1998822.xyz/api/v1/model-plaza)",
+  "recharge": "未找到公开比例（页面按 $ 显示）"
+ },
+ "yunqueai": {
+  "label": "[云雀](https://api.yunqueai.link/)",
+  "source": "[模型广场](https://api.yunqueai.link/model-plaza) · [公开 API](https://api.yunqueai.link/api/v1/model-plaza)",
+  "recharge": "未找到公开比例（页面按 $ 显示）"
+ },
+ "lunaria": {
+  "label": "[星桥 AI](https://ai.lunaria.ink/)",
+  "source": "[模型广场](https://ai.lunaria.ink/pricing) · [公开 API](https://ai.lunaria.ink/api/pricing)",
+  "recharge": "¥1 = $1 额度（/api/status price 1）"
+ },
+ "latekin": {
+  "label": "[latekin小家](https://api.latekin.cloud/)",
+  "source": "[模型广场](https://api.latekin.cloud/model-plaza) · [公开 API](https://api.latekin.cloud/api/v1/model-plaza)",
+  "recharge": "未找到公开比例（页面按 $ 显示）"
+ },
+ "lanjingyu": {
+  "label": "[蓝鲸鱼AI](https://www.lanjingyu.win/)",
+  "source": "[模型广场](https://www.lanjingyu.win/model-plaza) · [公开 API](https://www.lanjingyu.win/api/v1/model-plaza)",
+  "recharge": "未找到公开比例（页面按 $ 显示）"
+ },
+ "litehub2": {
+  "label": "[LiteHub API](https://www.litehub.cc/)",
+  "source": "[模型广场](https://www.litehub.cc/pricing) · [公开 API](https://www.litehub.cc/api/pricing)",
+  "recharge": "未找到公开比例（站内额度以人民币显示，汇率设置 1）"
+ },
+ "podotion": {
+  "label": "[啵嘟 AI](https://ai.podotion.com/)",
+  "source": "[模型广场](https://ai.podotion.com/model-plaza) · [公开 API](https://ai.podotion.com/api/v1/model-plaza)",
+  "recharge": "未找到公开比例（页面按 $ 显示）"
+ },
+ "aiflashlink": {
+  "label": "[FlashLink](https://api.aiflashlink.cn/)",
+  "source": "[模型广场](https://api.aiflashlink.cn/model-plaza) · [公开 API](https://api.aiflashlink.cn/api/v1/model-plaza)",
+  "recharge": "未找到公开比例（页面按 $ 显示）"
+ },
+ "hyperapi": {
+  "label": "[Hyper API](https://hyperapi.cc/)",
+  "source": "[模型广场](https://hyperapi.cc/pricing) · [公开 API](https://hyperapi.cc/api/pricing)",
+  "recharge": "¥1 = $1 额度（/api/status price 1）"
+ },
+ "lmuai2": {
+  "label": "[LMU AI · 灵眸](https://api.lmuai.com/)",
+  "source": "[模型广场](https://api.lmuai.com/model-plaza) · [公开 API](https://api.lmuai.com/api/v1/model-plaza)",
+  "recharge": "未找到公开比例（页面按 $ 显示）"
  }
 };
