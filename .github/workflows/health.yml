@@ -1,0 +1,51 @@
+name: health-hourly
+# 每小时可用率（公开来源 ~179 家）。Actions cron 可能延迟；7d/30d 窗口按小时轮转分片累积。
+on:
+  schedule:
+    - cron: '5 * * * *'
+  workflow_dispatch:
+    inputs:
+      full:
+        description: 'FULL=1 全量抓所有窗口（首次种子用，耗时长）'
+        type: boolean
+        default: false
+permissions:
+  contents: write
+concurrency:
+  group: publish
+  cancel-in-progress: false
+jobs:
+  health:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Restore previous publish (site + state) from gh-pages
+        run: |
+          if git ls-remote --exit-code --heads origin gh-pages >/dev/null 2>&1; then
+            git fetch --depth=1 origin gh-pages
+            git worktree add /tmp/prev FETCH_HEAD
+            cp -r /tmp/prev/state ./state 2>/dev/null || true
+            mkdir -p dist
+            cp -r /tmp/prev/. dist/ 2>/dev/null || true
+            rm -rf dist/.git
+          else
+            echo 'gh-pages not published yet — run prices-daily first'; exit 1
+          fi
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Fetch availability
+        env:
+          TRIGGER: ${{ github.event_name == 'schedule' && 'cron' || 'manual' }}
+          FULL: ${{ inputs.full && '1' || '' }}
+        run: node scripts/health.mjs
+      - name: Publish dist to gh-pages (orphan, single commit)
+        run: |
+          cd dist
+          git init -q -b gh-pages
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          git commit -qm "publish $(date -u +%FT%TZ)"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" gh-pages
