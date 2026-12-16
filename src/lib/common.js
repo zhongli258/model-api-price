@@ -1,6 +1,7 @@
 // Shared helpers: number formatting, row construction (schema identical to data.json rows), tiers, series.
 import META from '../meta.js';
 import { canonCompareKey } from './canon.js';
+import { auditPricingResponse } from './field-audit.js';
 
 export const U_USD = 'USD / per 1M tokens';
 export const U_CNY = 'CNY / per 1M tokens';
@@ -74,7 +75,10 @@ export async function getJSON(url, opts = {}) {
     const blocked = /cf-chl|challenge-platform|Just a moment|Attention Required/i.test(text);
     throw new Error(`${blocked ? 'blocked by Cloudflare challenge' : 'HTML instead of JSON'} ${url}`);
   }
-  try { return JSON.parse(text); } catch (e) { throw new Error(`bad JSON ${url}: ${e.message}`); }
+  let j;
+  try { j = JSON.parse(text); } catch (e) { throw new Error(`bad JSON ${url}: ${e.message}`); }
+  if (url.includes('/api/pricing') || url.includes('model-plaza')) auditPricingResponse(url, j);
+  return j;
 }
 
 export async function getText(url) {

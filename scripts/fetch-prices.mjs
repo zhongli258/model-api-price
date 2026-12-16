@@ -6,7 +6,8 @@ import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { applyWhitelist } from '../src/lib/whitelist.js';
 import { AUTO, NAMES, BLOCKED } from './registry.mjs';
-import { STATE, buildDist, shanghaiDate, readJSON, loadRows, saveRows } from './build.mjs';
+import { STATE, buildDist, shanghaiDate, readJSON, writeJSON, loadRows, saveRows } from './build.mjs';
+import { pricingFieldFindings, KNOWN_FIELD_COUNT } from '../src/lib/field-audit.js';
 
 const CONCURRENCY = Number(process.env.CONCURRENCY || 12);
 const TIMEOUT_MS = Number(process.env.TIMEOUT_MS || 30000);
@@ -56,6 +57,20 @@ await Promise.all(Array.from({ length: Math.min(CONCURRENCY, targets.length) }, 
   while (i < targets.length) await runOne(targets[i++]);
 }));
 console.log(`fetch done: ${okCount}/${targets.length} ok, ${failed.length} failed${failed.length ? ' (' + failed.slice(0, 20).join(', ') + (failed.length > 20 ? ', …' : '') + ')' : ''}`);
+
+// pricing-field audit: unknown pricing-ish fields in vendor APIs (see src/lib/field-audit.js).
+// Written to state/ so buildDist publishes it with gh-pages; never blocks the build.
+const hostToVendors = {};
+for (const v of AUTO) { try { (hostToVendors[new URL(v.url).hostname] ||= []).push(v.id); } catch {} }
+const findings = pricingFieldFindings().map(f => ({ vendors: hostToVendors[f.host] || [], ...f }));
+writeJSON(join(STATE, 'pricing-field-audit.json'), {
+  generated_at: new Date().toISOString(), known_fields: KNOWN_FIELD_COUNT,
+  vendors_checked: targets.length, new_field_hosts: findings.length, findings,
+});
+if (findings.length) {
+  console.log(`⚠️ PRICING FIELD AUDIT: ${findings.length} host(s) with unknown pricing fields — check state/pricing-field-audit.json`);
+  for (const f of findings) console.log(`  ⚠️ ${f.vendors.join(',') || f.host} (${f.host}): ${f.fields.map(x => `${x.level}.${x.field}×${x.models}`).join(', ')}`);
+} else console.log(`pricing field audit: clean (${KNOWN_FIELD_COUNT} known fields)`);
 
 const { status } = buildDist({ trigger: process.env.TRIGGER || 'manual', started, vendorStatus });
 console.log(`built: ${Object.keys(status.vendors).length} vendors, ${status.total_rows} rows, ${status.shards} shards, top ${status.top_rows} rows/${status.top_bytes}B, failed vendors ${status.failed_vendors.length}`);
