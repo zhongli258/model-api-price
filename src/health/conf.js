@@ -124,7 +124,6 @@ export const NEWAPI = {
   // 2026-12-16 full-pool batch (public perf-metrics verified; capped at +48, rest price-only)
   banban: 'https://api.banban.help',
   fusanchuan: 'https://ai.fusanchuan.com',
-  zyyun: 'https://ai.zyyun.xyz',
   my110: 'https://gpt.my110.vip',
   v9527code: 'https://9527code.fun',
   wolfai: 'https://wolfai.top',
