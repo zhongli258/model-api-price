@@ -67,8 +67,8 @@ export function parseSummary(d, v, skus, w, nowSec) {
   return out;
 }
 
-export async function fetchText(url, headers = {}, html = false) {
-  const r = await fetch(url, { headers: { 'User-Agent': UA, 'Accept': 'application/json', 'Accept-Language': 'zh-CN,zh;q=0.9', ...headers }, signal: AbortSignal.timeout(FETCH_MS) });
+export async function fetchText(url, headers = {}, html = false, ms = FETCH_MS) {
+  const r = await fetch(url, { headers: { 'User-Agent': UA, 'Accept': 'application/json', 'Accept-Language': 'zh-CN,zh;q=0.9', ...headers }, signal: AbortSignal.timeout(ms) });
   const t = await r.text();
   if (!r.ok) throw new Error(`HTTP ${r.status} ${t.slice(0, 80).replace(/\s+/g, ' ')}`);
   if (!html && /^\s*</.test(t)) throw new Error('HTML instead of JSON');
@@ -79,14 +79,14 @@ export async function fetchText(url, headers = {}, html = false) {
 export async function runBatch(body, nowSec) {
   const t0 = Date.now();
   const { v, w, jobs } = body;
-  const base = NEWAPI[v];
+  const base = body.base || NEWAPI[v]; // auto-discovered vendors pass their origin explicitly
   const frags = []; let ok = 0, fail = 0, bytes = 0, err = null;
   let i = 0;
   await Promise.all(Array.from({ length: Math.min(body.ph || PER_HOST, jobs.length) }, async () => {
     while (i < jobs.length) {
       const [sku, gks, grp] = jobs[i++];
       try {
-        const t = await fetchText(`${base}${PERF_PATH[v] || '/api/perf-metrics'}?model=${encodeURIComponent(sku)}&hours=${WIN[w].h}${grp ? '&group=' + encodeURIComponent(grp) : ''}`);
+        const t = await fetchText(`${base}${PERF_PATH[v] || '/api/perf-metrics'}?model=${encodeURIComponent(sku)}&hours=${WIN[w].h}${grp ? '&group=' + encodeURIComponent(grp) : ''}`, {}, false, body.ms || FETCH_MS);
         bytes += t.length;
         const { d, store } = parseFast(t);
         for (const f of parsePerf(d, v, sku, w, gks, nowSec, store)) frags.push(f);

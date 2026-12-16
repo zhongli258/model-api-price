@@ -12,8 +12,12 @@ vendor 抓取模块与 CF 版逐字共享（`src/vendors/`、`src/lib/`），只
 - **价格管线**：`scripts/fetch-prices.mjs`（Node ≥20，零依赖）。并发 12、单站超时 30s、
   启动抖动，逐家跑 vendor 模块 → 白名单/规范名/负价拦截（零价保留）→ 失败保留旧行
   （`state/rows/<id>.json`）→ `scripts/build.mjs` 生成分片 + `status.json` 到 `dist/`。
-- **可用率管线**：`scripts/health.mjs`，公开来源（New-API `/api/perf-metrics` 约 179 家
+- **可用率管线**：`scripts/health.mjs`，公开来源（New-API `/api/perf-metrics`
   + 公开状态源），24h 全量、7d/30d 按小时轮转分片累积（与 CF 版同口径）。
+  未覆盖厂商每天自动探针一次（New-API perf-metrics / Sub2API
+  `/api/v1/channel-groups/status`，缓存 `state/health-discovery.json`），
+  命中的自动加入每小时 plan，新站无需改代码。Sub2API 目前无公开可用率接口，
+  该类厂商暂无可用率数据。
 - **发布**：Actions 每天北京时间 04:00（UTC 20:00）跑价格、每小时跑可用率，
   `dist/` 以 orphan 单提交强推 `gh-pages` 分支——只存最新一份，仓库不膨胀。
   上一轮的 `state/` 随 gh-pages 一起发布，下一轮先取回，保证失败保留旧行和轮转累积。

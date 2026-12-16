@@ -133,8 +133,12 @@ async function ztest(plans, now) {
 // v19c: Crab AI — public (no login; settings channel_status_require_auth:false) /api/v1/channel-groups/status: per channel group, ACTIVE
 // PROBE availability (ttft_source "probe") with timelines day (30 × 1 d), hour (25 × 1 h), minute (31 × 5 min) and availability_by_grain
 // {day = 30d, hour = 24h}. Price rows' group key is 「组 <name>」. One request (~75 KB). 7d = last 7 day points.
-async function crab(plan, now) {
-  const d = (await J('https://crab-ai.net/api/v1/channel-groups/status')).data || {};
+async function crab(plan, now) { return channelGroupsStatus('crab', 'https://crab-ai.net', plan, now); }
+
+// Generic Sub2API /api/v1/channel-groups/status (same shape as Crab; auto-discovered vendors whose
+// site enables public channel status). Group key = price rows' gkey, optionally 「组 」-prefixed.
+export async function channelGroupsStatus(v, origin, plan, now) {
+  const d = (await J(origin + '/api/v1/channel-groups/status')).data || {};
   const want = {}; for (const g of allG(plan)) want[g.replace(/^组\s*/, '')] = g;
   const segs = { '24h': [], '7d': [], '30d': [] }; let n = 0;
   const avg = a => { const x = a.filter(v => v != null && Number.isFinite(v)); return x.length ? x.reduce((s, v) => s + v, 0) / x.length : null; };
@@ -143,7 +147,7 @@ async function crab(plan, now) {
     const tl = it.timelines || {}, bg = it.availability_by_grain || {};
     const hour = (tl.hour || []).map(x => [tsOf(x.at), x.availability, x.ttft_ms]);
     const day = (tl.day || []).map(x => [tsOf(x.at), x.availability, x.ttft_ms]);
-    const k = `crab|*|${g}`;
+    const k = `${v}|*|${g}`;
     const e24 = gridEnd('24h', now), e7 = gridEnd('7d', now), e30 = gridEnd('30d', now);
     // 24h: hourly points, availability_by_grain.hour
     if (bg.hour != null) segs['24h'].push(frag(k, entry(bg.hour, avg(hour.map(x => x[2])), null, PROBE, e24, cells(hour.map(x => [x[0], x[1]]), e24, 24, 3600))));
