@@ -48,11 +48,16 @@ const VARIANT_WORDS = ['uncensored', 'abliterated', 'advisor', 'free', 'build-fa
   '按量', 'codex', 'heavy', '三倍速版', 'value', 'coding', 'amx', 'nsfw', '3rd', '自部署后训练', '自部署', 'thinning',
   // 2026-12-16 expansion batch junk variants (channel/mode suffixes)
   'azure', 'special', 'yuholt', 'supergrok', 'selfhost', 'count', 'enterprise', 'canvas', 'deepsearch',
-  'extended', 'anti-truncation', 'express', 'cc', 'asr', 'ocr', 'ark', 'ds1017', '12x', 'gao', 'nv', 'file', '23', '60', '2\.5'];
+  'extended', 'anti-truncation', 'express', 'cc', 'asr', 'ocr', 'ark', 'ds1017', '12x', 'gao', 'nv', 'file', '23', '60', '2\.5',
+  // 2026-12-16: deepseek-v4.1-flash-deep mode suffix
+  'deep'];
 const VARIANT_RE = new RegExp('-(' + VARIANT_WORDS.join('|') + ')$');
 
 function stripOnce(s, tags) {
   let m;
+  // 2026-12-16: full date stamp first — numeric variant words ('23', '60') otherwise eat the day
+  // (gpt-5.5-2026-04-23 → -23 stripped, leaving unparseable -2026-04 → "GPT-5.5 2026 04")
+  if ((m = /(?:-|@)(\d{4}-\d{2}-\d{2}|\d{8})$/.exec(s)) && m.index > 0) { tags.date.push(m[1]); return s.slice(0, m.index); }
   // v19: variant suffixes (same model, different channel/mode)
   if ((m = VARIANT_RE.exec(s)) && m.index > 0) { tags.channel.push(m[1]); return s.slice(0, m.index); }
   // v19d: junk trailing digit (claude-sonnet-5.5-5 repeat, deepseek-v4.1-flash-1 channel number)
