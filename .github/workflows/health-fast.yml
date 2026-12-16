@@ -1,0 +1,38 @@
+name: health-fast
+# 5 分钟准实时可用率快车道：只跑 summary 接口厂商（1 请求/家）的 24h 窗口。
+# 与每小时 health / 每天 prices 分开 concurrency 组（不排队等慢车道）；
+# 发布时基于最新 gh-pages 只合并 health 文件 + force-with-lease 重试，防互相覆盖。
+# Actions cron 最短 5 分钟且可能延迟/丢弃高峰期触发，属准实时而非真实时。
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: publish-fast
+  cancel-in-progress: true
+jobs:
+  health-fast:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Restore state from gh-pages
+        run: |
+          if git ls-remote --exit-code --heads origin gh-pages >/dev/null 2>&1; then
+            git fetch --depth=1 origin gh-pages
+            git worktree add /tmp/prev FETCH_HEAD
+            cp -r /tmp/prev/state ./state 2>/dev/null || true
+          else
+            echo 'gh-pages not published yet — run prices-daily first'; exit 1
+          fi
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Fetch fast-lane availability (summary vendors, 24h)
+        run: node scripts/health-fast.mjs
+      - name: Publish health update to gh-pages (lease + retry)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/publish-fast.sh
