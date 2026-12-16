@@ -1,7 +1,7 @@
 // v10 helper (own file; does not touch shared libs): New-API style runner with explicit label/source/recharge,
 // whitelist pre-filter, per-model group-ratio overrides and extra context tiers.
 import { getJSON, makeRow } from '../../lib/common.js';
-import { newapiTiers, groupPricingTiers, modelGroupRatio } from '../../lib/newapi.js';
+import { newapiTiers, groupPricingTiers, groupModelPricingTiers, modelGroupRatio } from '../../lib/newapi.js';
 import { whitelistFamily } from '../../lib/whitelist.js';
 
 /** stamp the 充值比例 column (values[10]); makeRow only reads it from meta.js, which lacks new vendors */
@@ -56,10 +56,10 @@ export function newapiExt(opts) {
         if (!groups.length) { skipped++; errors['no public group'] = (errors['no public group'] || 0) + 1; continue; }
         for (const G of groups) {
           let gt = null;
-          try { gt = groupPricingTiers(m, G.g); } catch { gt = null; }
+          try { gt = groupPricingTiers(m, G.g) || groupModelPricingTiers(api, m, G.g, G.k); } catch { gt = null; }
           if (gt === 'skip') continue;
           const k = (gt ? gt.k : modelGroupRatio(api, m, G.g, G.k)) * F;
-          const useTiers = gt ? gt.tiers : tiers;
+          const useTiers = (gt && gt.tiers) ? gt.tiers : tiers;
           if (!useTiers) { skipped++; continue; }
           for (const t of useTiers) {
             const f = v => (v == null ? null : (opts.round ? opts.round(v * k) : v * k));

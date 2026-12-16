@@ -1,7 +1,7 @@
 // Helpers for the v10 new-vendor modules (own file; shared lib/* is read-only for these modules).
 import { makeRow, getJSON, getText, UA } from '../../lib/common.js';
 import { whitelistFamily } from '../../lib/whitelist.js';
-import { newapiTiers, publicGroups, groupPricingTiers, modelGroupRatio } from '../../lib/newapi.js';
+import { newapiTiers, publicGroups, groupPricingTiers, groupModelPricingTiers, modelGroupRatio } from '../../lib/newapi.js';
 
 export { makeRow, getJSON, getText };
 /** cheap pre-filter: same family rule index.js applies later. whitelistFamily builds ~20 RegExps per call, so first drop
@@ -78,10 +78,10 @@ export function newapiX(opts) {
         if (!groups.length) { skipped++; continue; }
         for (const g of groups) {
           let gt = null;
-          try { gt = groupPricingTiers(m, g); } catch { gt = null; }
+          try { gt = groupPricingTiers(m, g) || groupModelPricingTiers(api, m, g, gr[g]); } catch { gt = null; }
           if (gt === 'skip') continue;
           const k = (gt ? gt.k : modelGroupRatio(api, m, g, gr[g])) * F;
-          const useTiers = gt ? gt.tiers : tiers;
+          const useTiers = (gt && gt.tiers) ? gt.tiers : tiers;
           if (!useTiers) { skipped++; continue; }
           for (const t of useTiers) {
             const f = v => (v == null ? null : v * k);
