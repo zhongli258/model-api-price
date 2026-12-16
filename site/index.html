@@ -356,6 +356,7 @@ td.avail{font-variant-numeric:tabular-nums;padding-left:10px;padding-right:8px}
       <li>充值比例记为“实付 : 到账额度”；以供应商实时页面为准。</li>
       <li><b>可用性</b>：上行是状态条（每格一个时段：24h 每格 1 小时、7d 每格 6 小时、30d 每格 1 天；绿 ≥95%、黄 80–95%、红 &lt;80%、灰 无数据，悬停看时间和可用率）和可用率，下行是首字（首个 token 用时）和吞吐（tokens/秒）。数据来自各站自报（模型广场性能 / 渠道状态）；站点本身不提供时，部分站点用第三方实测（真测 ztest.ai、中转查）补充；口径不同，仅供参考；每小时更新。顶部切换 24h / 7d / 30d；站点没有所选时间窗时显示最接近时间窗的数值（变暗），分组没有数据时用该模型整体数值（变暗）；请求很少时可用率显示为灰色；没有数据显示 —。</li>
       <li>点击任意一行展开完整的倍率、充值比例与条件说明。每天 04:00（北京时间）自动刷新；需登录的站点标“手动”。</li>
+      <li><b>组合排序</b>：依次点列头（输入/输出/缓存价、可用性、首字、吞吐）可叠加多个排序条件，列头上的 ①②③ 是优先级；再点已选列切换升/降，再点一次取消该条件；“清除排序”恢复默认输入价升序。多个数值条件按加权综合分排：每项先换算成当前筛选结果里的分位（0 = 最好、1 = 最差），权重按优先级减半（①=1、②=0.5、③=0.25…），分越低越靠前——先点首字再点输入价，排在前面的就是又快又便宜的。缺数据的行（—）在涉及该条件时排最后；文字列（模型/供应商/分组等）在数值综合分之后作次序参考。</li>
     </ul>
   </section>
   <section class="drawer" id="statusDrawer" hidden aria-label="供应商刷新状态">
@@ -388,7 +389,7 @@ td.avail{font-variant-numeric:tabular-nums;padding-left:10px;padding-right:8px}
         <div class="seg" role="group" aria-label="可用性时间窗"><span class="lbl">可用性</span><button type="button" data-w="24h" aria-pressed="true">24h</button><button type="button" data-w="7d" aria-pressed="false">7d</button><button type="button" data-w="30d" aria-pressed="false">30d</button></div>
         <label class="chip" title="隐藏当前时间窗可用率低于 80% 的报价（没有可用性数据的行保留）"><input type="checkbox" id="hideLow"> 隐藏 &lt;80%</label>
       </div>
-      <div class="count"><span id="resultCount" role="status" aria-live="polite">载入中…</span><span class="lg" title="同一规范模型的最低输入价"><span class="dot usd"></span>$ 最低</span><span class="lg" title="同一规范模型的最低输入价"><span class="dot cny"></span>¥ 最低</span></div>
+      <div class="count"><button type="button" class="ghost" id="sortClear" hidden>清除排序</button><span id="resultCount" role="status" aria-live="polite">载入中…</span><span class="lg" title="同一规范模型的最低输入价"><span class="dot usd"></span>$ 最低</span><span class="lg" title="同一规范模型的最低输入价"><span class="dot cny"></span>¥ 最低</span></div>
     </div>
     <div class="table-wrap">
       <div class="table-scroll" id="tableScroll">
@@ -594,13 +595,33 @@ INDEX_DATE=(INDEX.generated_at_local||'').slice(0,10);
     td.appendChild(amt);
     if(unitTxt&&unitTxt.replace(/\s+/g,' ').trim()!==UNIT_STD){const u=document.createElement('span');u.className='unit';u.textContent=unitTxt;td.appendChild(u)}
   }
-  // sort state: column = data index; default 输入价格 ascending
-  let sortCol=P0,sortDir=1;
+  // sort state: ordered keys [{col,dir}]; default 输入价格 ascending.
+  // Click a column to add it as the next key (first click replaces the untouched default),
+  // click again to flip direction, click a third time to drop the key. Multi numeric keys
+  // combine as a weighted percentile score (see sortList); single key = legacy behaviour.
+  const DEFAULT_SORT=()=>[{col:P0,dir:1}];
+  let sortKeys=DEFAULT_SORT(),sortPristine=true;
+  const defaultDir=col=>col==='av'||col==='tp'?-1:1;
+  function clickSort(col){
+    const at=sortKeys.findIndex(k=>k.col===col);
+    if(at<0){
+      if(sortPristine)sortKeys=[{col,dir:defaultDir(col)}];
+      else sortKeys.push({col,dir:defaultDir(col)});
+    }else if(sortKeys[at].dir===defaultDir(col)){
+      sortKeys[at]={col,dir:-defaultDir(col)};
+    }else{
+      sortKeys.splice(at,1);
+      if(!sortKeys.length)sortKeys=DEFAULT_SORT();
+    }
+    sortPristine=false;
+    render();
+  }
+  document.getElementById('sortClear').addEventListener('click',()=>{sortKeys=DEFAULT_SORT();sortPristine=true;render()});
   COLS.forEach(j=>{
     if(j===AV){const th=document.createElement('th');th.className='av';th.dataset.col='av';
       const sep=par=>{const s=document.createElement('span');s.className='dotsep';s.textContent='·';par.appendChild(s)};
-      const sk=(par,k,t,tip)=>{const s=document.createElement('span');s.className='sk';s.dataset.k=k;s.textContent=t;s.tabIndex=0;s.setAttribute('role','button');s.title='按'+tip+'排序';
-        const act=()=>{if(sortCol===k)sortDir=-sortDir;else{sortCol=k;sortDir=k==='tt'?1:-1}render()};s.addEventListener('click',act);s.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();act()}});par.appendChild(s)};
+      const sk=(par,k,t,tip)=>{const s=document.createElement('span');s.className='sk';s.dataset.k=k;s.textContent=t;s.tabIndex=0;s.setAttribute('role','button');s.title='按'+tip+'排序；可叠加多个条件，再点切换升/降，再点取消';
+        const act=()=>clickSort(k);s.addEventListener('click',act);s.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();act()}});par.appendChild(s)};
       sk(th,'av','可用性','可用率');sep(th);const w=document.createElement('span');w.className='wtag';w.id='avWin';w.textContent=win;th.appendChild(w);
       const h2=document.createElement('span');h2.className='h2';sk(h2,'tt','首字','首字');sep(h2);sk(h2,'tp','吞吐','吞吐');th.appendChild(h2);
       head.appendChild(th);const col=document.createElement('col');col.className='c-avail';document.getElementById('cols').appendChild(col);return}
@@ -608,8 +629,8 @@ INDEX_DATE=(INDEX.generated_at_local||'').slice(0,10);
     th.textContent=LABEL.get(j)||headers[j];
     if(PRICE.includes(j)){const u=document.createElement('span');u.className='u';u.textContent='/1M';th.appendChild(u)}
     th.className='sortable'+(PRICE.includes(j)?' num':'');th.tabIndex=0;th.dataset.col=String(j);th.setAttribute('role','button');
-    th.title='点击按此栏排序，再点一次切换升/降序';
-    const act=()=>{if(sortCol===j)sortDir=-sortDir;else{sortCol=j;sortDir=1}render()};
+    th.title='点击按此栏排序，可叠加多个条件；再点切换升/降，再点取消';
+    const act=()=>clickSort(j);
     th.addEventListener('click',act);
     th.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();act()}});
     head.appendChild(th);
@@ -682,6 +703,66 @@ INDEX_DATE=(INDEX.generated_at_local||'').slice(0,10);
     if(j===VI)return rowVendors[x.i].label;
     return plain(x.r[j]);
   }
+  const isNumKey=col=>typeof col==='string'||PRICE.includes(col);
+  const numVal=(x,col)=>typeof col==='string'?hmetric(x.i,col):nums[x.i][PRICE.indexOf(col)];
+  // Sort the filtered list in place.
+  // Single key: legacy behaviour exactly (health exact-window first, missing last).
+  // Multiple numeric keys: weighted percentile score — each key becomes its percentile
+  // within this filtered set (0 = best in the chosen direction, 1 = worst; ties share
+  // the best rank), weights halve by priority (1, 0.5, 0.25, …), lower score first.
+  // Rows missing any numeric key go after all complete rows (fewer missing first).
+  // Text keys apply after the numeric score as tiebreakers, in priority order.
+  function sortList(list){
+    if(sortKeys.length===1){
+      const {col:sortCol,dir:sortDir}=sortKeys[0],pi=PRICE.indexOf(sortCol);
+      if(typeof sortCol==='string'){
+        list.forEach(x=>{const p=hpick(x.i);x.hv=hmetric(x.i,sortCol);x.hx=p&&p.exact?0:1});
+        list.sort((a,b)=>{if(a.hv==null&&b.hv==null)return a.i-b.i;if(a.hv==null)return 1;if(b.hv==null)return -1;return (a.hx-b.hx)||((a.hv-b.hv)*sortDir)||a.i-b.i});
+      }else if(pi>=0){
+        list.sort((a,b)=>{const av=nums[a.i][pi],bv=nums[b.i][pi];if(av===null&&bv===null)return a.i-b.i;if(av===null)return 1;if(bv===null)return -1;return (av-bv)*sortDir||a.i-b.i});
+      }else{
+        list.forEach(x=>{x.k=sortText(x,sortCol)});
+        list.sort((a,b)=>{const ae=!a.k,be=!b.k;if(ae&&be)return a.i-b.i;if(ae)return 1;if(be)return -1;return collator.compare(a.k,b.k)*sortDir||a.i-b.i});
+      }
+      return;
+    }
+    const numKeys=sortKeys.map((k,pri)=>({...k,pri})).filter(k=>isNumKey(k.col));
+    const textKeys=sortKeys.filter(k=>!isNumKey(k.col));
+    // percentile tables: sorted copy of present values per numeric key
+    const tables=numKeys.map(({col})=>{
+      const vals=[];
+      for(const x of list){const v=numVal(x,col);if(v!=null)vals.push(v)}
+      vals.sort((a,b)=>a-b);
+      return vals;
+    });
+    const bound=(vals,v,upper)=>{let lo=0,hi=vals.length;while(lo<hi){const mid=(lo+hi)>>1;if(upper?vals[mid]<=v:vals[mid]<v)lo=mid+1;else hi=mid}return lo};
+    for(const x of list){
+      let score=0,missing=0;
+      numKeys.forEach(({col,dir,pri},ki)=>{
+        const v=numVal(x,col);
+        if(v==null){missing++;return}
+        const vals=tables[ki],n=vals.length;
+        // share of rows strictly better than v (ties share the best rank)
+        const better=n<=1?0:(dir>0?bound(vals,v,false):n-bound(vals,v,true))/(n-1);
+        score+=Math.pow(0.5,pri)*Math.min(1,better);
+      });
+      x.score=score;x.missing=missing;
+      const p=hpick(x.i);x.hx=p&&p.exact?0:1;
+      x.tk=textKeys.map(k=>sortText(x,k.col));
+    }
+    list.sort((a,b)=>{
+      if((a.missing===0)!==(b.missing===0))return a.missing===0?-1:1;
+      if(a.missing!==b.missing)return a.missing-b.missing;
+      if(a.score!==b.score)return a.score-b.score;
+      for(let t=0;t<textKeys.length;t++){
+        const ae=!a.tk[t],be=!b.tk[t];
+        if(ae&&be)continue;if(ae)return 1;if(be)return -1;
+        const c=collator.compare(a.tk[t],b.tk[t])*textKeys[t].dir;
+        if(c)return c;
+      }
+      return (a.hx-b.hx)||a.i-b.i;
+    });
+  }
   // 2026-12-16: load only the shards the current selection/search needs, then render
   let loadSeq=0;
   async function ensureLoaded(){
@@ -724,27 +805,22 @@ INDEX_DATE=(INDEX.generated_at_local||'').slice(0,10);
     if(q&&!hay)buildHay();
     const hideLow=document.getElementById('hideLow').checked;
     let list=records.map((r,i)=>({r,i,g:rowGroups[i]})).filter(x=>(sel.type==='all'||(sel.type==='model'?x.g.id===sel.value:x.g.family===sel.value))&&(!vendor||rowVendors[x.i].id===vendor)&&(!q||hay[x.i].includes(q))&&(!hideLow||!(hmetric(x.i,'av')!=null&&hmetric(x.i,'av')<80)));
-    const pi=PRICE.indexOf(sortCol);
-    if(typeof sortCol==='string'){
-      // exact-window values first, then fallback-window values, then rows without data (always last)
-      list.forEach(x=>{const p=hpick(x.i);x.hv=hmetric(x.i,sortCol);x.hx=p&&p.exact?0:1});
-      list.sort((a,b)=>{if(a.hv==null&&b.hv==null)return a.i-b.i;if(a.hv==null)return 1;if(b.hv==null)return -1;return (a.hx-b.hx)||((a.hv-b.hv)*sortDir)||a.i-b.i});
-    }else if(pi>=0){
-      list.sort((a,b)=>{const av=nums[a.i][pi],bv=nums[b.i][pi];if(av===null&&bv===null)return a.i-b.i;if(av===null)return 1;if(bv===null)return -1;return (av-bv)*sortDir||a.i-b.i});
-    }else{
-      list.forEach(x=>{x.k=sortText(x,sortCol)});
-      list.sort((a,b)=>{const ae=!a.k,be=!b.k;if(ae&&be)return a.i-b.i;if(ae)return 1;if(be)return -1;return collator.compare(a.k,b.k)*sortDir||a.i-b.i});
-    }
+    sortList(list);
     document.getElementById('resultCount').innerHTML=`显示 <strong>${list.length.toLocaleString('zh-CN')}</strong> / ${(INDEX?INDEX.totalRows:records.length).toLocaleString('zh-CN')}`;
     view=list;page=1;
-    {const ss=document.getElementById('sortSel'),k=String(sortCol)+':'+sortDir;if(ss&&[...ss.options].some(o=>o.value===k))ss.value=k}
-    head.querySelectorAll('.sk').forEach(s=>{const on=s.dataset.k===sortCol;s.classList.toggle('on',on);if(on)s.dataset.arrow=sortDir<0?'↓':'↑';else delete s.dataset.arrow});
+    {const ss=document.getElementById('sortSel');
+     if(sortKeys.length===1){const k=String(sortKeys[0].col)+':'+sortKeys[0].dir;if(ss&&[...ss.options].some(o=>o.value===k))ss.value=k;else if(ss)ss.selectedIndex=-1}
+     else if(ss)ss.selectedIndex=-1}
+    document.getElementById('sortClear').hidden=sortKeys.length===1&&sortKeys[0].col===P0&&sortKeys[0].dir===1;
+    const CIRC='①②③④⑤⑥⑦⑧⑨⑩';
+    const mark=(el,at,dir)=>{const on=at>=0;el.classList.toggle('is-sorted',on);el.classList.toggle('on',on);
+      if(on)el.dataset.arrow=(sortKeys.length>1?(CIRC[at]||'('+(at+1)+')'):'')+(dir<0?'↓':'↑');else delete el.dataset.arrow};
+    head.querySelectorAll('.sk').forEach(s=>{const at=sortKeys.findIndex(k=>k.col===s.dataset.k);mark(s,at,at>=0?sortKeys[at].dir:1)});
     Array.prototype.forEach.call(head.children,th=>{
       if(th.dataset.col==='av')return;
-      const on=Number(th.dataset.col)===sortCol;
-      th.classList.toggle('is-sorted',on);
-      th.setAttribute('aria-sort',on?(sortDir<0?'descending':'ascending'):'none');
-      if(on)th.dataset.arrow=sortDir<0?'↓':'↑';else delete th.dataset.arrow;
+      const at=sortKeys.findIndex(k=>k.col===Number(th.dataset.col));
+      mark(th,at,at>=0?sortKeys[at].dir:1);
+      th.setAttribute('aria-sort',at>=0?(sortKeys[at].dir<0?'descending':'ascending'):'none');
     });
     renderPage(false);
   }
@@ -802,7 +878,7 @@ INDEX_DATE=(INDEX.generated_at_local||'').slice(0,10);
   // phones: header sorting is hidden, so a sort select mirrors it
   const sortSel=document.getElementById('sortSel');
   [[P0,1,'输入价 ↑'],[P0,-1,'输入价 ↓'],[P0+1,1,'输出价 ↑'],[P0+1,-1,'输出价 ↓'],[P0+2,1,'缓存读取 ↑'],['av',-1,'可用率 ↓'],['tt',1,'首字 ↑'],['tp',-1,'吞吐 ↓'],[SKU,1,'模型 A–Z'],[VI,1,'供应商 A–Z']].forEach(([c,d,t])=>{const o=document.createElement('option');o.value=c+':'+d;o.textContent='排序：'+t;sortSel.appendChild(o)});
-  sortSel.addEventListener('change',()=>{const [c,d]=sortSel.value.split(':');sortCol=isNaN(Number(c))?c:Number(c);sortDir=Number(d);render()});
+  sortSel.addEventListener('change',()=>{const [c,d]=sortSel.value.split(':');sortKeys=[{col:isNaN(Number(c))?c:Number(c),dir:Number(d)}];sortPristine=false;render()});
   const segBtns=[...document.querySelectorAll('.seg button')];
   const syncSeg=()=>{segBtns.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.w===win)));document.getElementById('avWin').textContent=win};
   segBtns.forEach(b=>b.addEventListener('click',()=>{if(win===b.dataset.w)return;win=b.dataset.w;localStorage.setItem('hWin',win);hcache.clear();syncSeg();
@@ -826,7 +902,7 @@ INDEX_DATE=(INDEX.generated_at_local||'').slice(0,10);
     healthLoaded=true;buildHK();hcache.clear();
     const g=h.generated_at?new Date(h.generated_at):null;const el=document.getElementById('healthUpdated');
     if(g&&!isNaN(g)){el.textContent=g.toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',hour12:false,month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}).replace(/\//g,'-');el.title=h.generated_at}
-    if(typeof sortCol==='string'||document.getElementById('hideLow').checked)render();else renderPage(false);
+    if(sortKeys.some(k=>typeof k.col==='string')||document.getElementById('hideLow').checked)render();else renderPage(false);
   }
   loadHealth(win);
   vendorFilter.addEventListener('change',renderSoon);let st0=0;search.addEventListener('input',()=>{clearTimeout(st0);st0=setTimeout(renderSoon,250)});render();
