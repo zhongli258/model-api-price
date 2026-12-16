@@ -27,7 +27,7 @@ for attempt in 1 2 3 4 5; do
   cd /tmp/pub
   git config user.name 'github-actions[bot]'
   git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-  git add data/health-24h.json state/health-frags.json state/health-fast.json
+  git add data/health-24h.json state/health-frags.json state/health-fast.json state/health-discovery.json
   if git diff --cached --quiet; then echo 'no change, skip publish'; exit 0; fi
   tree=$(git write-tree)
   commit=$(git commit-tree "$tree" -m "health-fast $(date -u +%FT%TZ)")

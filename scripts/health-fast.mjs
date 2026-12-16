@@ -14,9 +14,10 @@
 // Env: ONLY=id,id (sample).
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { NEWAPI, WIN, NOGROUP, gridEnd } from '../src/health/conf.js';
+import { NEWAPI, WIN, NOGROUP, UA, gridEnd } from '../src/health/conf.js';
 import { fetchText, parseSummary } from '../src/health/newapi.js';
 import { STATE, DIST, readJSON, writeJSON, loadRows } from './build.mjs';
+import { AUTO } from './registry.mjs';
 
 const w = '24h';
 const fragKey = f => JSON.parse(f.match(/^"(?:[^"\\]|\\.)*"/)[0]);
@@ -43,6 +44,14 @@ if (process.argv[2] === '--apply') {
   Object.assign(frags[w], fast.frags); // fast values win for their keys; everything else untouched
   writeJSON(fragsPath, frags);
   writeJSON(join(dir, 'state', 'health-fast.json'), fast);
+  // merge discovery cache back so fast-lane probes persist (newer entry per vendor wins)
+  const localDisc = readJSON(join(STATE, 'health-discovery.json'), {});
+  const discPath = join(dir, 'state', 'health-discovery.json');
+  const disc = readJSON(discPath, {});
+  const stamp = e => Math.max(e?.ts || 0, e?.fastTs || 0);
+  for (const [id, e] of Object.entries(localDisc))
+    if (!disc[id] || stamp(e) >= stamp(disc[id])) disc[id] = e;
+  writeJSON(discPath, disc);
   const prev = readJSON(join(dir, 'data', 'health-24h.json'), {});
   const counts = writeHealth24(dir, frags[w], fast.generated_at, prev.counts || {});
   console.log(`apply: merged ${Object.keys(fast.frags).length} fast frags, health-24h now ${counts['24h']} entries`);
@@ -55,6 +64,49 @@ const nowSec = Math.floor(started.getTime() / 1000);
 
 // targets: discovered summary sites + conf New-API sites (summary tried, failure = skip) + ChuanAPI
 const discovery = readJSON(join(STATE, 'health-discovery.json'), {});
+
+// Self-discovery: the cache is normally written by the hourly lane, but on a cold start
+// (cache absent from gh-pages state, or hourly hasn't run since discovery shipped) the
+// fast lane would only cover conf sites. Probe summary endpoints ourselves for newapi
+// candidates with no fresh entry. Results carry fastTs and keep the hourly `ts` untouched
+// (0 if none) so the hourly lane still does its full probe (per-SKU fallback, Sub2API)
+// on schedule; a summary miss here is 'unknown', not 'none'. Probe phase is time-boxed;
+// leftovers retry next cycle.
+{
+  const covered = new Set([...Object.keys(NEWAPI), 'chuanapi']);
+  const cands = AUTO.filter(v => {
+    if (!v.url || covered.has(v.id) || (only && !only.has(v.id))) return false;
+    if (v.url.includes('/api/v1/model-plaza')) return false; // Sub2API: hourly lane's job
+    const d = discovery[v.id];
+    if (d && d.status === 'ok' && d.summary) return false; // already a target
+    return !d || Math.max(d.ts || 0, d.fastTs || 0) < nowSec - 86400;
+  });
+  if (cands.length) {
+    const deadline = Date.now() + 150000;
+    let ci = 0, probed = 0, hits = 0;
+    await Promise.all(Array.from({ length: Math.min(24, cands.length) }, async () => {
+      while (ci < cands.length && Date.now() < deadline) {
+        const v = cands[ci++];
+        const origin = new URL(v.url).origin;
+        const kind = v.url.includes('/api/pricing') ? 'newapi' : 'other';
+        let ok = false;
+        try {
+          const r = await fetch(origin + '/api/perf-metrics/summary?hours=24',
+            { headers: { 'User-Agent': UA, Accept: 'application/json', 'Accept-Language': 'zh-CN,zh;q=0.9' }, signal: AbortSignal.timeout(8000) });
+          const d = JSON.parse(await r.text()).data;
+          ok = !!(d && Array.isArray(d.models) && d.models.length);
+        } catch {}
+        const prev = discovery[v.id] || {};
+        discovery[v.id] = ok
+          ? { status: 'ok', kind, origin, summary: true, ts: prev.ts || 0, fastTs: nowSec }
+          : { status: prev.status && prev.status !== 'ok' ? prev.status : 'unknown', kind, origin, summary: false, ts: prev.ts || 0, fastTs: nowSec };
+        probed++; if (ok) hits++;
+      }
+    }));
+    writeJSON(join(STATE, 'health-discovery.json'), discovery);
+    console.log(`health-fast discovery: probed ${probed}/${cands.length} candidates, ${hits} summary hits`);
+  }
+}
 const targets = {};
 for (const [id, d] of Object.entries(discovery))
   if (d.status === 'ok' && d.summary && d.origin) targets[id] = d.origin;
