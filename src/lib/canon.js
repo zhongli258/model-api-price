@@ -1,0 +1,192 @@
+// Canonical model name (v8, 2026-11-27). One name per real model across vendors, used for:
+//   - the page's 规范模型组 dropdown / grouping (row.canon, row.canonKey)
+//   - the "同 SKU 最低" comparison key (identOf in common.js → canonCompareKey)
+// The original SKU stays in values[1]; what was stripped is recorded in 条件/档位 (values[4]).
+//
+// Stripped (same model, only a channel / alias / mode of it):
+//   vendor path prefixes (openai/, x-ai/, google/, ~anthropic/ …), ":batch"/":free"-style suffixes,
+//   channel tags (leading coding-/cc-/kiro-/alicloud-/azure-/cloudflare-; trailing -openai-compact/-disc/-特价/-expires-on-NNNN/-tiered),
+//   date stamps (-2026-04-23, -20251001, -260910, @20240307, -1017, -06-17), "-latest" when the SKU also has a version,
+//   reasoning-effort / thinking variants (-xhigh/-high/-medium/-low/-minimal, -thinking, -think, -nothinking, -thinking-*, -thinking-NNN).
+// Kept distinct (different model or different price class): pro, flash vs flash-lite vs flashx, highspeed, prime, legal, preview,
+//   fast / build-fast, tts, live, image, and unversioned aliases (claude-opus-latest stays "Claude Opus Latest").
+// Batch rows are a separate comparison class (async half-price mode), so the lowest-price key appends " [batch]".
+
+// 2026-12-02: gf- (崇澈 ChongChe「GPT福利」channel copies, gf-gpt-6.2-astra = gpt-6.2-astra) added as a leading channel tag
+const LEAD_CHANNEL = /^(coding|cc|kiro|alicloud|azure|cloudflare|gf)[-_]/;
+// v12 (2026-11-28, user: 「不用单独出来…后面上的站点新上模型了怎么办」): price-tier and channel/route markers are variants of the same model,
+// never a new canonical model. Recorded in 条件/档位 as "变体：价格档 …" / "变体：渠道标记 …". Matched as whole dash-separated tokens.
+//   price tiers: economy, eco, cheap, discount/disc, 特价, 限时(特价), promo, sale, standard/std, vip/svip, premium
+//   channel/route: official, 官转, 官方, 逆向, 反代, 渠道N / 线路N / 通道N, a bare -0 after a word token, bracketed tags 【特价】/(官转)
+//   date stamps in YYMMDD / YYYYMMDD / YYYY-MM-DD (and the older MMDD forms); :tags (:free, :floor, :nitro …) via the suffix loop
+// NOT stripped (genuinely different models): preview, pro, flash / flash-lite / flashx, highspeed, prime, mini/nano, tts/live, legal, fast/build-fast.
+const TIER_WORDS = ['economy', 'eco', 'cheap', 'discount', 'disc', '限时特价', '特价', '限时', 'promo', 'sale', 'standard', 'std', 'vip', 'svip', 'premium'];
+// v18: susu.wiki channel/route codes (raw channel ysccraw, jailbreak-preset channels baobao/baobaopj, group codes gm007/buzz08, self-hosted cyber)
+const CHANNEL_WORDS = ['openai-compact', 'compact', 'tiered', 'official', '官转', '官方', '逆向', '反代', 'ysccraw', 'baobaopj', 'baobao-pj', 'baobao', 'gm007', 'buzz08', 'cyber-fast', 'cyber'];
+const TIER_RE = new RegExp('-(' + TIER_WORDS.join('|') + ')$');
+const CHANNEL_RE = new RegExp('-(' + CHANNEL_WORDS.join('|') + '|(?:渠道|线路|通道)[a-z0-9一二三四五六七八九十]*)$');
+const LEAD_TIER = new RegExp('^(' + TIER_WORDS.join('|') + ')[-_]');
+const BRACKET = /[-\s]*[\[(【（]([^\])】）]+)[\])】）]$/;
+const EFFORT = new Set(['xhigh', 'high', 'medium', 'low', 'minimal']);
+const EFFORT_ZH = { xhigh: 'xhigh', high: 'high', medium: 'medium', low: 'low', minimal: 'minimal' };
+
+// v19 (2026-12-14, user: 「统一口径 同一模型只留一个名字用于筛选」): variant suffixes that are the same model
+// in a different channel/mode merge into the base name — uncensored/abliterated （破限版）, free, fast/build-fast
+// （速度档）, build/tools/fp/extra/any/抗截断 channel builds, and trailing single-letter channel codes
+// (claude-fable-5-q, gpt-6.2-sol-d, deepseek-v4.1-flash-g). Recorded in 条件/档位 as channel markers.
+// Still distinct: family + version + codename/tier word (Opus/Sonnet/Sol/Astra/Argon…).
+// v19b (2026-12-14, user: 「连 Flash-Lite/FlashX/TTS 也全并」): tier/modality suffixes merge too —
+// pro, prime, legal, highspeed, flash/flash-lite/flashx, tts/live/transcribe/stt/sonar, max (all families).
+const VARIANT_WORDS = ['uncensored', 'abliterated', 'advisor', 'free', 'build-fast', 'fast', 'build', 'tools', 'fp', 'extra', 'any', '抗截断', 'ab',
+  'pro', 'prime', 'legal', 'highspeed', 'flash-lite', 'flashx', 'flash', 'tts', 'live', 'transcribe', 'stt', 'sonar', 'max',
+  'cursor', 'ultrafast', 'maxthinking', 'ccmax', 'cyber', 'preview', 'chat',
+  'kiro', 'search', 'stable', 'pool', 'instant', 'token', 'aistudio', 'vertex', 'aws', 'lite', 'translate',
+  'xp', 'gk', 'bsx', 'po', '8x', 'vision', 'all', 'heretic', 'du', 'plus', '特惠',
+  'orbit', 'ultra', 'pj', 'zj', 'global', 'aix', 'lingxi', 'wps', 'healthcare', 'law', 'rosalind',
+  // 2026-12-16 full-pool batch junk variants
+  '1m', 'go', 'liang', 'quantity', 'ov', 'hs', 'sg', 'un', 'hc', 'az', 'aeon', 'a6', 'vt', 'pack',
+  '按量', 'codex', 'heavy', '三倍速版', 'value', 'coding', 'amx', 'nsfw', '3rd', '自部署后训练', '自部署', 'thinning'];
+const VARIANT_RE = new RegExp('-(' + VARIANT_WORDS.join('|') + ')$');
+
+function stripOnce(s, tags) {
+  let m;
+  // v19: variant suffixes (same model, different channel/mode)
+  if ((m = VARIANT_RE.exec(s)) && m.index > 0) { tags.channel.push(m[1]); return s.slice(0, m.index); }
+  // v19d: junk trailing digit (claude-sonnet-5.5-5 repeat, deepseek-v4.1-flash-1 channel number)
+  // v20 (2026-12-16): dash-minor triple repeat claude-sonnet-5-5-5 (5.5 + junk -5); double 5-5 is the real version, keep
+  if ((m = /-(\d)-\1-\1$/.exec(s))) { tags.channel.push(m[1]); return s.slice(0, -2); }
+  if ((m = /-(\d)$/.exec(s))) {
+    const rest = s.slice(0, m.index);
+    if (rest.endsWith('.' + m[1]) || VARIANT_WORDS.includes(rest.split('-').pop())) { tags.channel.push(m[1]); return rest; }
+  }
+  // v19: trailing single-letter channel code after a versioned model (…-5-q, …-flash-g); never eat a real name
+  if ((m = /-([a-z])$/.exec(s)) && /\d/.test(s.slice(0, m.index))) { tags.channel.push(m[1]); return s.slice(0, m.index); }
+  // trailing channel tags
+  // v12: shared word lists above; bracketed tags first
+  if ((m = BRACKET.exec(s)) && m.index > 0) { const w = m[1].trim(); (TIER_WORDS.includes(w) ? tags.tier : tags.channel).push(w); return s.slice(0, m.index); }
+  if ((m = CHANNEL_RE.exec(s))) { tags.channel.push(m[1]); return s.slice(0, m.index); }
+  if ((m = TIER_RE.exec(s))) { tags.tier.push(m[1]); return s.slice(0, m.index); }
+  // v18: jailbreak-preset channel written without a separator (…-1017破甲, gemini-4-argon baobao破甲) → channel marker
+  if ((m = /[\s-]*((?:baobao)?(?:破甲|特调))$/.exec(s)) && m.index > 0) { tags.channel.push(m[1]); return s.slice(0, m.index); }
+  // v18/v19: -max handled by VARIANT_WORDS above (all families merge, incl. Qwen 4 Max → Qwen 4)
+  // v18: a bare channel number -2…-9 after an already dotted / v-version (deepseek-v4.1-flash-2, glm-5.3-2); claude-opus-5 untouched
+  if ((m = /-([2-9])$/.exec(s)) && /(\d\.\d|(^|-)v\d)/.test(s.slice(0, m.index))) { tags.channel.push(m[1]); return s.slice(0, m.index); }
+  if ((m = /-0(\d?)$/.exec(s)) && /[a-z]/.test(s.slice(0, m.index).split('-').pop())) { tags.channel.push('0' + m[1]); return s.slice(0, m.index); } // v18: -0N too
+  if ((m = /-(?:expires|explres)-on-\d+$/.exec(s))) { tags.channel.push(m[0].slice(1)); return s.slice(0, m.index); }
+  // date stamps
+  if ((m = /(?:-|@)(\d{4}-\d{2}-\d{2}|\d{8}|\d{6}|\d{2}-\d{4}|\d{2}-\d{2}|\d{4})$/.exec(s))) { // v10: + YYMMDD (-260910)
+    // never eat a version: "-06-17"/"-1017" only when what remains still ends in a letter-bearing token or a dotted version
+    const rest = s.slice(0, m.index);
+    if (/[a-z]/.test(rest.split('-').pop()) || /\d\.\d+$/.test(rest) || /-\d-\d$/.test(rest) || m[0][0] === '@' || m[1].length >= 8) { tags.date.push(m[1]); return rest; }
+  }
+  // thinking variants
+  if ((m = /-(?:extended-)?(?:thinking|think)(?:-(?:\*|\d+|all))?$/.exec(s))) { tags.effort.push(m[0].slice(1)); return s.slice(0, m.index); }
+  if ((m = /-(?:nothinking|nothink)$/.exec(s))) { tags.effort.push(m[0].slice(1)); return s.slice(0, m.index); }
+  // effort levels
+  if ((m = /-([a-z]+)$/.exec(s)) && EFFORT.has(m[1])) { tags.effort.push(EFFORT_ZH[m[1]]); return s.slice(0, m.index); }
+  return null;
+}
+
+const WORD = {
+  claude: 'Claude', gpt: 'GPT', gemini: 'Gemini', grok: 'Grok', glm: 'GLM', kimi: 'Kimi', qwen: 'Qwen', deepseek: 'DeepSeek',
+  flashx: 'FlashX', tts: 'TTS', pro: 'Pro', api: 'API',
+};
+function cap(w) {
+  if (WORD[w]) return WORD[w];
+  if (/^v\d/.test(w) || /^k\d/.test(w)) return w.toUpperCase();
+  return w.charAt(0).toUpperCase() + w.slice(1);
+}
+
+/** Canonical info for a SKU: { name, key, tags: {channel[], date[], effort[], suffix[]} } */
+export function canonOf(sku) {
+  let s = String(sku).replace(/^`|`$/g, '').normalize('NFKC').replace(/[​-‍﻿]/g, '').trim().toLowerCase().replace(/_/g, '-').replace(/\s+/g, '-'); // 2026-12-16: space-separated SKUs (GPT-6 Sol, flash lite)
+  s = s.replace(/【[^】]*】/g, '').replace(/-随时.*$/, ''); // bracketed junk notes mid-SKU (deepseek…【…】-随时失效无售后)
+  const tags = { channel: [], tier: [], date: [], effort: [], suffix: [] };
+  let m;
+  s = s.replace(/^~+/, '');
+  s = s.replace(/^[a-z]{2,3}:(?=[a-z])/, ''); // v19: region prefix (cn:glm-5.3-flash)
+  if (s.includes('/')) s = s.slice(s.lastIndexOf('/') + 1);
+  s = s.replace(/^~+/, '');
+  // v19c: leading bracket channel tags ([按量]glm-5.3, 【官方价格】gpt-6-luna, [plus]…), possibly stacked
+  // v20 (2026-12-16): round brackets too, stacked after square ones ([流萤](按量)gemini-3.8-flash)
+  while ((m = /^[\[【(（]([^\]】)）]+)[\]】)）]\s*/.exec(s))) { tags.channel.push(m[1]); s = s.slice(m[0].length); }
+  s = s.replace(/^(token|openai|z-ai|e2ee|ssvip|orcacyber)-/, ''); // v19c: vendor/route prefixes
+  // 2026-12-16: channel prefixes before the family name (ag-/mf-/nexus-/chat-/官key:…)
+  for (let i = 0; i < 3 && !/^(claude|gpt|gemini|glm|grok|qwen[\d.]*|kimi|deepseek)(-|$)/.test(s); i++) {
+    const pm = /^[^\s:-]+[-:]/.exec(s);
+    if (!pm) break;
+    tags.channel.push(pm[0].slice(0, -1)); s = s.slice(pm[0].length);
+  }
+  s = s.replace(/-(haike|hukai)(?=-|$)/, '-haiku').replace(/-hydroge(?=-|$)/, '-hydrogen'); // vendor misspellings
+  s = s.replace(/-(20\d\d)-(\d)-(\d)(?=-|$)/, '-$2.$3'); // claude-haiku-2025-4-5 = Haiku 4.5
+  s = s.replace(/-(pro|flash|flash-lite|max|chat|codex)-(?=(argon|carbon|hydrogen|neon|sol|terra|luna|astra)(-|$))/, '-'); // gemini-4-pro-argon
+  s = s.replace(/^am-(?=(?:gemini|claude|gpt|glm|grok|qwen|kimi|deepseek)-)/, ''); // v20: am-gemini-3.8-flash-tts channel prefix
+  s = s.replace(/^官-/, ''); // v20: 官-deepseek-v4.1-flash （官方渠道标记）
+  s = s.replace(/^按量[a-z寿眉]*-?/, ''); // v19c: 按量/按量k/按量寿眉 route prefix without brackets
+  s = s.replace(/@.*$/, ''); // v19c: @kiro-claude-1 style channel suffix
+  s = s.replace(/~.*$/, ''); // v19c: ~vip-<hash> channel suffix
+  s = s.replace(/-[a-z]?池$/, ''); // v19c: -a池/-d池 pool suffix
+  s = s.replace(/^gpt-(\d)(\d)(?=-|$)/, 'gpt-$1.$2'); // v19c: gpt-56-sol → gpt-5.6-sol
+  s = s.replace(/^(glm|grok)-(\d)(\d)(?=-|$)/, '$1-$2.$3'); // v20: glm-53 / grok-47 dotless shorthand
+  s = s.replace(/^kimi-k(\d)(\d)(?=-|$)/, 'kimi-k$1.$2'); // v20: kimi-k31 → k3.1
+  s = s.replace(/^(gpt-\d+(?:\.\d+)?)(sol|terra|luna|astra)(?=-|$)/, '$1-$2'); // v18: gpt-6sol-max → gpt-6-sol
+  s = s.replace(/^claude-(\d+(?:[.-]\d+)?)-(opus|sonnet|haiku|fable|mythos)(?=-|$)/, (m0, v, t) => 'claude-' + t + '-' + v.replace('-', '.')); // v19c: claude-5.5-haiku / claude-5-5-haiku → claude-haiku-5.5
+  s = s.replace(/-(cabon|carbo)(?=-|$)/, '-carbon'); // v19d: vendor misspellings of Carbon
+  while ((m = /:([a-z0-9-]+)$/.exec(s))) { tags.suffix.push(m[1]); s = s.slice(0, m.index); }
+  for (let i = 0; i < 4; i++) { // leading channel tags (kiro-, coding-) and price tiers (economy-, 特价-)
+    if ((m = LEAD_CHANNEL.exec(s))) { tags.channel.push(m[1]); s = s.slice(m[0].length); continue; }
+    if ((m = LEAD_TIER.exec(s))) { tags.tier.push(m[1]); s = s.slice(m[0].length); continue; }
+    break;
+  }
+  for (let i = 0; i < 8; i++) { const n = stripOnce(s, tags); if (n === null) break; s = n; }
+  // "-latest" alias next to an explicit version (claude-3-5-sonnet-latest = Claude 3.5 Sonnet)
+  if (/-latest$/.test(s) && /\d/.test(s.replace(/-latest$/, ''))) {
+    tags.date.push('latest'); s = s.replace(/-latest$/, '');
+    for (let i = 0; i < 8; i++) { const n = stripOnce(s, tags); if (n === null) break; s = n; }
+  }
+  // separators: qwen4 → qwen-4; claude-opus-4-5 / grok-4-7 → 4.5 / 4.7 (single-digit minor only); 2.0 → 2
+  s = s.replace(/^qwen(?=\d)/, 'qwen-');
+  s = s.replace(/(^|-)(\d+)-(\d)(?=-|$)/g, '$1$2.$3');
+  // v10: dash-separated minor after a v/k version letter (deepseek-v4-1-flash → v4.1, kimi-k3-1 → k3.1)
+  s = s.replace(/(^|-)([vk])(\d+)-(\d)(?=-|$)/g, '$1$2$3.$4');
+  s = s.replace(/(^|-)(\d+)\.0(?=-|$)/g, '$1$2');
+  const parts = s.split('-').filter(Boolean);
+  let name;
+  if (parts[0] === 'gpt' && /^\d/.test(parts[1] || '')) name = ['GPT-' + parts[1], ...parts.slice(2).map(cap)].join(' ');
+  else name = parts.map(cap).join(' ');
+  name = name.replace(/\bFlash Lite\b/g, 'Flash-Lite');
+  const key = name.toLowerCase();
+  return { name, key, tags };
+}
+
+/** Key for the "同 SKU 最低" comparison: canonical model, batch kept as its own class. */
+export function canonCompareKey(sku) { return compareKeyOf(canonOf(sku)); }
+function compareKeyOf(c) {
+  // v12: only :batch (async half price) and :free ($0) are their own comparison class; :floor/:nitro/… are routing tiers of the same model
+  const sx = c.tags.suffix;
+  return c.key + (sx.includes('batch') ? ' [batch]' : sx.includes('free') ? ' [free]' : '');
+}
+
+/** Human-readable note of what was stripped, for 条件/档位. Empty when nothing was stripped. */
+export function canonNote(c) {
+  const t = c.tags, out = [];
+  if (t.suffix.length) out.push(t.suffix.map(x => (x === 'batch' ? 'Batch（异步批量）' : x === 'free' ? '免费版' : ':' + x)).join('、'));
+  if (t.tier.length) out.push('价格档 ' + t.tier.join('、'));
+  if (t.channel.length) out.push('渠道标记 ' + t.channel.join('、'));
+  if (t.effort.length) out.push('推理档 ' + t.effort.join('、'));
+  if (t.date.length) out.push((t.date.includes('latest') && t.date.length === 1 ? '别名 ' : '版本日期 ') + t.date.join('、'));
+  return out.length ? '变体：' + out.join('；') : '';
+}
+
+/** Sets row.canon / row.canonKey and appends the variant note to 条件/档位 (idempotent). */
+export function applyCanon(row) {
+  const c = canonOf(row.values[1]);
+  row.canon = c.name;
+  row.canonKey = c.key;
+  row.cmpKey = compareKeyOf(c);
+  const note = canonNote(c);
+  // v12: replace an earlier variant note (rows kept from KV may carry a note written by an older canon version)
+  const cond = String(row.values[4] ?? '').replace(/(?:^|；)变体：.*$/, '');
+  row.values[4] = note ? (cond ? cond + '；' + note : note) : cond;
+  return row;
+}

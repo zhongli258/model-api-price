@@ -1,0 +1,1 @@
+{"description":"LLM API 中转站模型价格比价页（GitHub Pages + Actions 版）","engines":{"node":">=20"},"name":"model-api-price-page","private":true,"scripts":{"build":"node scripts/build.mjs","health":"node scripts/health.mjs","prices":"node scripts/fetch-prices.mjs","serve":"python3 -m http.server 8000 -d dist"},"type":"module"}
