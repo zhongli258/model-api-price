@@ -1,0 +1,43 @@
+name: prices-daily
+# 每天北京时间 04:00 = UTC 前一天 20:00。Actions cron 可能延迟几分钟到几十分钟（高峰期更久），
+# 不保证准点；workflow_dispatch 可手动补跑。
+on:
+  schedule:
+    - cron: '0 20 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: publish
+  cancel-in-progress: false
+jobs:
+  prices:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Restore previous state from gh-pages
+        run: |
+          if git ls-remote --exit-code --heads origin gh-pages >/dev/null 2>&1; then
+            git fetch --depth=1 origin gh-pages
+            git worktree add /tmp/prev FETCH_HEAD
+            cp -r /tmp/prev/state ./state 2>/dev/null || true
+            mkdir -p dist/data
+            cp /tmp/prev/data/health*.json dist/data/ 2>/dev/null || true
+          fi
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Fetch prices and build site
+        env:
+          TRIGGER: ${{ github.event_name == 'schedule' && 'cron' || 'manual' }}
+        run: node scripts/fetch-prices.mjs
+      - name: Publish dist to gh-pages (orphan, single commit — no history bloat)
+        run: |
+          cd dist
+          git init -q -b gh-pages
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          git commit -qm "publish $(date -u +%FT%TZ)"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" gh-pages
