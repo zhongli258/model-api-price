@@ -478,13 +478,13 @@ INDEX_DATE=(INDEX.generated_at_local||'').slice(0,10);
   // join key = vendor|sku|group key (same rule as the Worker's health/conf.js gkey): 条件/档位 before 「；」, minus 「（0.28×）」 / 「 分组」
   const gkeyOf=c=>String(c||'').split(/；|; /)[0].trim().replace(/（[0-9.]+×）$/,'').replace(/ 分组$/,'');
   let HK=null; // built lazily once health.json lands (51k join keys are dead weight on first paint)
-  const buildHK=()=>{HK=rows.map(r=>{const v=r.vendor||'',sku=String(r.values[SKU]).replace(/`/g,''),g=CI>=0?gkeyOf(r.values[CI]):'';return [v+'|'+sku+'|'+g,v+'|*|'+g,'z:'+v+'|'+sku+'|'+g,v+'|'+sku+'|*','z:'+v+'|'+sku+'|*',v]})}; // z: = third-party monitor, used only when the site itself gives nothing
+  const buildHK=()=>{HK=rows.map(r=>{const v=r.vendor||'',sku=String(r.values[SKU]).replace(/`/g,''),g=CI>=0?gkeyOf(r.values[CI]):'';return [v+'|'+sku+'|'+g,v+'|*|'+g,'z:'+v+'|'+sku+'|'+g,v+'|'+sku+'|*','z:'+v+'|'+sku+'|*',v,r.canonKey?v+'|@'+r.canonKey+'|*':'']})}; // z: = third-party monitor; @canon = same canonical model under a variant SKU, last resort
   const hcache=new Map();
   function hpick(i){
     if(!HK)return null;
     if(hcache.has(i))return hcache.get(i);
     const k=HK[i],D=health.d||{};let res=null;
-    for(const w of FALLBACK[win]){const m=D[w];if(!m)continue;const e=m[k[0]]||m[k[1]]||m[k[2]]||m[k[3]]||m[k[4]];
+    for(const w of FALLBACK[win]){const m=D[w];if(!m)continue;const e=m[k[0]]||m[k[1]]||m[k[2]]||m[k[3]]||m[k[4]]||m[k[6]];
       if(e&&(e[0]!=null||e[1]!=null)){const model=(e[3]&1)&&!(health.nogroup||[]).includes(k[5]);res={w,v:e,exact:w===win&&!(e[3]&4)&&!model};break}}
     hcache.set(i,res);return res}
   function hcls(sr){return sr==null?'n':sr>=95?'g':sr>=80?'y':'r'}

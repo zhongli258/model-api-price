@@ -16,6 +16,7 @@ import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { NEWAPI, WIN, NOGROUP, UA, gridEnd } from '../src/health/conf.js';
 import { fetchText, parseSummary } from '../src/health/newapi.js';
+import { withCanonAgg } from '../src/health/canonagg.js';
 import { STATE, DIST, readJSON, writeJSON, loadRows } from './build.mjs';
 import { AUTO } from './registry.mjs';
 
@@ -27,10 +28,11 @@ function writeHealth24(dir, frags24, gen, countsExtra = {}) {
   const grid = {};
   for (const [ww, c] of Object.entries(WIN)) grid[ww] = { n: c.n, s: c.s, e: gridEnd(ww, nowSec) };
   grid['90m'] = { n: 18, s: 300 }; grid['?'] = { n: 24, s: 3600, e: gridEnd('24h', nowSec) };
-  const counts = { ...countsExtra, '24h': Object.keys(frags24).length };
+  const body = withCanonAgg(frags24); // + vendor|@canon|* fallback keys
+  const counts = { ...countsExtra, '24h': Object.keys(body).length };
   mkdirSync(join(dir, 'data'), { recursive: true });
   writeFileSync(join(dir, 'data', 'health-24h.json'),
-    `{"v":2,"generated_at":"${gen}","grid":${JSON.stringify(grid)},"nogroup":${JSON.stringify(NOGROUP)},"counts":${JSON.stringify(counts)},"d":{"24h":{${Object.values(frags24).join(',')}}}}`);
+    `{"v":2,"generated_at":"${gen}","grid":${JSON.stringify(grid)},"nogroup":${JSON.stringify(NOGROUP)},"counts":${JSON.stringify(counts)},"d":{"24h":{${Object.values(body).join(',')}}}}`);
   return counts;
 }
 

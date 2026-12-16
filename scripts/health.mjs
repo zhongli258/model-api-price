@@ -13,6 +13,7 @@ import { join } from 'node:path';
 import { NEWAPI, WIN, ROT, SKIP, PER_GROUP, NOGROUP, hash, gkey, gridEnd, UA } from '../src/health/conf.js';
 import { runBatch, fetchText, parseSummary } from '../src/health/newapi.js';
 import { runSource, SOURCES, channelGroupsStatus } from '../src/health/sources.js';
+import { withCanonAgg } from '../src/health/canonagg.js';
 import { STATE, DIST, readJSON, writeJSON, loadRows } from './build.mjs';
 import { AUTO } from './registry.mjs';
 
@@ -207,10 +208,12 @@ mkdirSync(join(DIST, 'data'), { recursive: true });
 const grid = {};
 for (const [w, c] of Object.entries(WIN)) grid[w] = { n: c.n, s: c.s, e: gridEnd(w, nowSec) };
 grid['90m'] = { n: 18, s: 300 }; grid['?'] = { n: 24, s: 3600, e: gridEnd('24h', nowSec) };
+const bodies = {}; // frags + canon-model aggregates (vendor|@canon|* fallback keys)
+for (const w of Object.keys(WIN)) bodies[w] = withCanonAgg(frags[w] || {});
 const counts = {};
-for (const w of Object.keys(WIN)) counts[w] = Object.keys(frags[w] || {}).length;
+for (const w of Object.keys(WIN)) counts[w] = Object.keys(bodies[w]).length;
 const gen = new Date().toISOString();
-const winBody = w => Object.values(frags[w] || {}).join(',');
+const winBody = w => Object.values(bodies[w]).join(',');
 for (const w of Object.keys(WIN)) {
   writeFileSync(join(DIST, 'data', `health-${w}.json`),
     `{"v":2,"generated_at":"${gen}","grid":${JSON.stringify(grid)},"nogroup":${JSON.stringify(NOGROUP)},"counts":${JSON.stringify(counts)},"d":{${JSON.stringify(w)}:{${winBody(w)}}}}`);

@@ -1,5 +1,6 @@
 // v19: New-API /api/perf-metrics?model=X&hours=H → per-group (and model-wide) entries. One batch = one vendor × one window.
 import { WIN, NEWAPI, PERF_PATH, gridEnd, cells, entry, frag, LOW_BUCKETS, PER_HOST, FETCH_MS, UA } from './conf.js';
+import { canonOf } from '../lib/canon.js';
 
 // CPU: a 7d/30d response is 50 KB–2.5 MB, >90 % of it the per-bucket "series" arrays. They are cut out with one regex pass
 // (replaced by an index) before JSON.parse, and only the series of groups we need are scanned for (ts, success_rate) pairs.
@@ -54,11 +55,15 @@ export function parseSummary(d, v, skus, w, nowSec) {
   const e = gridEnd(w, nowSec);
   const out = [];
   const want = new Set(skus);
+  // 2026-12-16: also keep variant SKUs of wanted canonical models ([CC量1]claude-opus-5-5,
+  // claude-opus-5-5-thinking …) — canonagg.js folds them into the vendor|@canon|* fallback;
+  // dropping them here was why covered vendors still showed 「—」 on variant rows.
+  const wantCanon = new Set([...want].map(s => canonOf(s).key));
   let earliest = Infinity;
   for (const m of d.models || []) for (const x of m.recent_success_series || []) if (x.success_rate != null && x.ts < earliest) earliest = x.ts;
   const partial = w !== '24h' && earliest !== Infinity && (e - earliest) < 0.9 * h * 3600 ? 4 : 0;
   for (const m of d.models || []) {
-    if (!want.has(m.model_name)) continue;
+    if (!want.has(m.model_name) && !wantCanon.has(canonOf(m.model_name).key)) continue;
     if (m.success_rate == null && !m.avg_ttft_ms) continue;
     const pairs = (m.recent_success_series || []).filter(x => x.success_rate != null).map(x => [x.ts, x.success_rate]);
     const low = pairs.length && pairs.length < 3 ? 2 : 0;
