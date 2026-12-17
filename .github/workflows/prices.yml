@@ -13,7 +13,7 @@ concurrency:
 jobs:
   prices:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - name: Restore previous state from gh-pages
@@ -31,6 +31,7 @@ jobs:
       - name: Fetch prices and build site
         env:
           TRIGGER: ${{ github.event_name == 'schedule' && 'cron' || 'manual' }}
+          CONCURRENCY: '24'
         run: node scripts/fetch-prices.mjs
       - name: Publish dist to gh-pages (orphan, single commit — no history bloat)
         run: |
