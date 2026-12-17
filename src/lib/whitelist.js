@@ -92,7 +92,7 @@ export function whitelistFamily(sku) {
     case 'gpt': { const m = /^-(\d.*)$/.exec(rest); return m && ge(verSmart(m[1]), 5, 5) ? 'GPT' : null; }
     case 'deepseek': return /^-v4[.-]1-flash(?![a-z0-9])/.test(rest) ? 'DeepSeek' : null; // v10: deepseek-v4-1-flash spelling (Sidrune, APIYI)
     case 'glm': { const m = /^-(\d.*)$/.exec(rest); return m && ge(verSmart(m[1]), 5, 3) ? 'GLM' : null; }
-    case 'qwen': { const m = /^-?(\d+)/.exec(rest); return m && Number(m[1]) >= 4 ? 'Qwen' : null; }
+    case 'qwen': { const m = /^-?(\d+(?:\.\d+)?)/.exec(rest); if (!m) return null; const v = m[1].includes('.') || m[1].length < 2 ? Number(m[1]) : Number(m[1][0] + '.' + m[1].slice(1)); return v >= 4 ? 'Qwen' : null; } // qwen38 = 3.8 shorthand, below threshold
     case 'grok': {
       const h = /^-(\d+)-(\d)(?![\d.])/.exec(rest); // grok-4-7 style
       if (h) return Number(h[1] + '.' + h[2]) >= 4.7 ? 'Grok' : null;

@@ -61,7 +61,13 @@ const VARIANT_WORDS = ['uncensored', 'abliterated', 'advisor', 'free', 'build-fa
   'basispoints', 'cc-format', 'format', 'daybreak-blue', 'decisions', 'kedaya', 's1', 'fk', 'none', 'new', 'spot',
   'v1', '优质', '微注入', '0注入', '正价次', '按次', '备用', '企业特供', '特价优质', '高质量', '优惠', '宝宝', '听话', '大白话', '满血pro', '高速版', '次',
   // 2026-12-17 expansion batch 2 junk variants (claude-*-middle tier, glm-*-trial)
-  'middle', 'trial'];
+  'middle', 'trial',
+  // 2026-12-18: 1800-vendor batch junk tails (canon 60→213) — region codes, channel names, tier words
+  'uk', 'fr', 'jp', 'th', 'vn', 'de', 'gb', 'sa', 'ca', 'it', 'bd', 'ce', 'bc', 'xz', 'oc', 'ep', 'hq', 'ci', 'tf', 'wm', 'rp',
+  'dsh', 'guan', 'backup', 'antigravity', 'anti', 'antitrunc', 'anyrouter', 'agentrouter', 'chatsflow', 'chatflows',
+  'nofx', 'justwoker', 'xinjianya', 'qiandao', 'official-key', 'jailbreak', 'mistral', 'tk001', 'wsjj', 'jzyj',
+  'curosr', 'fake', 'mini', 'reasoning', 'control', 'fp8', 'pro5x', 'claude', '官代', '超级特价', '原价',
+  'exp', 'review', 'private'];
 const VARIANT_RE = new RegExp('-(' + VARIANT_WORDS.join('|') + ')$');
 
 function stripOnce(s, tags) {
@@ -93,6 +99,11 @@ function stripOnce(s, tags) {
   if ((m = TIER_RE.exec(s))) { tags.tier.push(m[1]); return s.slice(0, m.index); }
   // v18: jailbreak-preset channel written without a separator (…-1017破甲, gemini-4-argon baobao破甲) → channel marker
   if ((m = /[\s-]*((?:baobao)?(?:破甲|特调))$/.exec(s)) && m.index > 0) { tags.channel.push(m[1]); return s.slice(0, m.index); }
+  // 2026-12-18: glued CJK / emoji tails (claude-opus-5-5华强北满血, deepseek-v4.1-flash自部署, glm-5.3-flash-🐼)
+  if ((m = /-?([一-鿿]+)$/.exec(s)) && m.index > 0 && /[a-z0-9]$/.test(s.slice(0, m.index))) { tags.channel.push(m[1]); return s.slice(0, m.index); }
+  if ((m = /-?([^\x00-\x7f]+)$/.exec(s)) && m.index > 0) { tags.channel.push(m[1]); return s.slice(0, m.index); }
+  // 2026-12-18: context-size / multiplier / numbered-tier tails (-350k, -x0.2, -特价2, -t2)
+  if ((m = /-(\d+k|x\d+(?:\.\d+)?|特价\d+|t\d+)$/.exec(s)) && m.index > 0) { tags.channel.push(m[1]); return s.slice(0, m.index); }
   // v18/v19: -max handled by VARIANT_WORDS above (all families merge, incl. Qwen 4 Max → Qwen 4)
   // v18: a bare channel number -2…-9 after an already dotted / v-version (deepseek-v4.1-flash-2, glm-5.3-2); claude-opus-5 untouched
   if ((m = /-([2-9])$/.exec(s)) && /(\d\.\d|(^|-)v\d)/.test(s.slice(0, m.index))) { tags.channel.push(m[1]); return s.slice(0, m.index); }
@@ -149,7 +160,9 @@ export function canonOf(sku) {
     if (!pm) break;
     tags.channel.push(pm[0].slice(0, -1)); s = s.slice(pm[0].length);
   }
-  s = s.replace(/-(haike|hukai)(?=-|$)/, '-haiku').replace(/-hydroge(?=-|$)/, '-hydrogen'); // vendor misspellings
+  s = s.replace(/-(haike|hukai|kaiku)(?=-|$)/, '-haiku').replace(/-hydroge(?=-|$)/, '-hydrogen').replace(/-fabel(?=-|$)/, '-fable'); // vendor misspellings
+  s = s.replace(/^claude-(backup|kiro)-(?=(opus|sonnet|haiku|fable|mythos)-)/, (m0, w) => { tags.channel.push(w); return 'claude-'; }); // claude-backup-sonnet-5-5
+  s = s.replace(/-(flashx)gk$/, '-$1').replace(/-(pro)yy$/, '-$1'); // glued channel codes (glm-5.3-flashxgk, kimi-k3.1-proyy)
   s = s.replace(/-(ops|opue)(?=-)/, '-opus').replace(/-sennet(?=-)/, '-sonnet').replace(/-(astr|astrax|astro)(?=-|$)/, '-astra');
   s = s.replace(/-orchestrator-(?=(argon|carbon|hydrogen|neon)(-|$))/, '-'); // gemini-4-orchestrator-argon
   s = s.replace(/-(20\d\d)-(\d)-(\d)(?=-|$)/, '-$2.$3'); // claude-haiku-2025-4-5 = Haiku 4.5
