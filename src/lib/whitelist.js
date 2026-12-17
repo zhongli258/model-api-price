@@ -6,8 +6,8 @@
 //     Both naming styles: claude-3-5-sonnet = 3.5, claude-sonnet-4-5 = 4.5; date stamps are not minors (claude-sonnet-4-20250514 = 4.0).
 //   GPT: version >= 5.5 · DeepSeek: v4.1-flash and its variants only · GLM: >= 5.3
 //   Qwen: major >= 4 · Kimi: k >= 3.1 · Grok: >= 4.7 (minor read as a decimal, so grok-4.20 = 4.2 < 4.7) · everything else removed.
-//   Gemini: version >= 3.5 only (user update v8, 2026-11-27): gemini-3.5/3.6/3.7/3.8-*, gemini-4-* (any prefix / :batch).
-//     Dropped: 2.5, 3, 3.1, unversioned aliases (gemini-pro, gemini-flash-latest, ~google/gemini-*-latest, gemini-exp-*),
+//   Gemini: version >= 3.8 only (user update 2026-12-17, raised from 3.5): gemini-3.8-*, gemini-4-* incl. codenames (any prefix / :batch).
+//     Dropped: 2.5, 3, 3.1, 3.5, 3.6, 3.7, unversioned aliases (gemini-pro, gemini-flash-latest, ~google/gemini-*-latest, gemini-exp-*),
 //     and non-versioned specials (gemini-nano-banana-*, gemini-omni-1.x, gemini-robotics-er-1.5). Gemma is not kept.
 //   Embedding models (SKU contains "embed") are always removed.
 //   Plus: drop any SKU stating a total parameter size under 100B (first NNb token; aNNb active size ignored; NNt = trillions).
@@ -88,7 +88,7 @@ export function whitelistFamily(sku) {
   const rest = s.slice(f.pos + f.key.length);
   switch (f.key) {
     case 'claude': return ge(claudeVer(rest), 4, 5) ? 'Claude' : null;
-    case 'gemini': { const m = /^-(\d+(?:\.\d+)?)(?![\d])(?=-|$)/.exec(rest); return m && Number(m[1]) >= 3.5 ? 'Gemini' : null; }
+    case 'gemini': { const m = /^-(\d+(?:\.\d+)?)(?![\d])(?=-|$)/.exec(rest); return m && Number(m[1]) >= 3.8 ? 'Gemini' : null; }
     case 'gpt': { const m = /^-(\d.*)$/.exec(rest); return m && ge(verSmart(m[1]), 5, 5) ? 'GPT' : null; }
     case 'deepseek': return /^-v4[.-]1-flash(?![a-z0-9])/.test(rest) ? 'DeepSeek' : null; // v10: deepseek-v4-1-flash spelling (Sidrune, APIYI)
     case 'glm': { const m = /^-(\d.*)$/.exec(rest); return m && ge(verSmart(m[1]), 5, 3) ? 'GLM' : null; }
