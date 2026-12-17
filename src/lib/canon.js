@@ -61,7 +61,13 @@ function stripOnce(s, tags) {
   // (gpt-5.5-2026-04-23 → -23 stripped, leaving unparseable -2026-04 → "GPT-5.5 2026 04")
   if ((m = /(?:-|@)(\d{4}-\d{2}-\d{2}|\d{8})$/.exec(s)) && m.index > 0) { tags.date.push(m[1]); return s.slice(0, m.index); }
   // v19: variant suffixes (same model, different channel/mode)
-  if ((m = VARIANT_RE.exec(s)) && m.index > 0) { tags.channel.push(m[1]); return s.slice(0, m.index); }
+  // 2026-12-17 (user: 「glm的 把flash的分出来」): GLM Flash is its own canonical name —
+  // flash/flashx/flash-lite on a glm-* SKU are kept (flashx/flash-lite normalized to flash in canonOf),
+  // every other family still merges Flash into the base name.
+  if ((m = VARIANT_RE.exec(s)) && m.index > 0) {
+    if (/^glm-/.test(s) && (m[1] === 'flash' || m[1] === 'flashx' || m[1] === 'flash-lite')) return null;
+    tags.channel.push(m[1]); return s.slice(0, m.index);
+  }
   // v19d: junk trailing digit (claude-sonnet-5.5-5 repeat, deepseek-v4.1-flash-1 channel number)
   // v20 (2026-12-16): dash-minor triple repeat claude-sonnet-5-5-5 (5.5 + junk -5); double 5-5 is the real version, keep
   if ((m = /-(\d)-\1-\1$/.exec(s))) { tags.channel.push(m[1]); return s.slice(0, -2); }
@@ -149,6 +155,8 @@ export function canonOf(sku) {
     if ((m = LEAD_TIER.exec(s))) { tags.tier.push(m[1]); s = s.slice(m[0].length); continue; }
     break;
   }
+  // 2026-12-17: GLM FlashX / Flash-Lite fold into the GLM Flash canonical name (kept distinct from base GLM)
+  if (/^glm-/.test(s)) s = s.replace(/-(flashx|flash-lite)(?=-|$)/, (m0, w) => { tags.channel.push(w); return '-flash'; });
   for (let i = 0; i < 8; i++) { const n = stripOnce(s, tags); if (n === null) break; s = n; }
   // "-latest" alias next to an explicit version (claude-3-5-sonnet-latest = Claude 3.5 Sonnet)
   if (/-latest$/.test(s) && /\d/.test(s.replace(/-latest$/, ''))) {
