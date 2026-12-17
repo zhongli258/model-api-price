@@ -59,7 +59,9 @@ const VARIANT_WORDS = ['uncensored', 'abliterated', 'advisor', 'free', 'build-fa
   'geminimode', 'deprecated', 'derestricted', 'apex', 'qm', 'hk', 'ad', 'buddy', 'gb300', 'us', 'zbs',
   'ads', 'with-ads', 'mod', 'toy', 'uu', 'wb', 'pojia', 'offical', 'peak', 'ext', 'fg', 'qc', 'lossless', 'csf',
   'basispoints', 'cc-format', 'format', 'daybreak-blue', 'decisions', 'kedaya', 's1', 'fk', 'none', 'new', 'spot',
-  'v1', '优质', '微注入', '0注入', '正价次', '按次', '备用', '企业特供', '特价优质', '高质量', '优惠', '宝宝', '听话', '大白话', '满血pro', '高速版', '次'];
+  'v1', '优质', '微注入', '0注入', '正价次', '按次', '备用', '企业特供', '特价优质', '高质量', '优惠', '宝宝', '听话', '大白话', '满血pro', '高速版', '次',
+  // 2026-12-17 expansion batch 2 junk variants (claude-*-middle tier, glm-*-trial)
+  'middle', 'trial'];
 const VARIANT_RE = new RegExp('-(' + VARIANT_WORDS.join('|') + ')$');
 
 function stripOnce(s, tags) {
