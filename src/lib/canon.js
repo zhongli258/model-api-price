@@ -50,7 +50,9 @@ const VARIANT_WORDS = ['uncensored', 'abliterated', 'advisor', 'free', 'build-fa
   'azure', 'special', 'yuholt', 'supergrok', 'selfhost', 'count', 'enterprise', 'canvas', 'deepsearch',
   'extended', 'anti-truncation', 'express', 'cc', 'asr', 'ocr', 'ark', 'ds1017', '12x', 'gao', 'nv', 'file', '23', '60', '2\.5',
   // 2026-12-16: deepseek-v4.1-flash-deep mode suffix
-  'deep'];
+  'deep',
+  // 2026-12-17: gift-group / web-task channel suffixes (glm-5.4-赠品, gemini-4-neon-webtask)
+  '赠品', 'webtask'];
 const VARIANT_RE = new RegExp('-(' + VARIANT_WORDS.join('|') + ')$');
 
 function stripOnce(s, tags) {
