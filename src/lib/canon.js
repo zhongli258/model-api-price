@@ -24,7 +24,7 @@ const TIER_WORDS = ['economy', 'eco', 'cheap', 'discount', 'disc', '限时特价
 // v18: susu.wiki channel/route codes (raw channel ysccraw, jailbreak-preset channels baobao/baobaopj, group codes gm007/buzz08, self-hosted cyber)
 const CHANNEL_WORDS = ['openai-compact', 'compact', 'tiered', 'official', '官转', '官方', '逆向', '反代', 'ysccraw', 'baobaopj', 'baobao-pj', 'baobao', 'gm007', 'buzz08', 'cyber-fast', 'cyber'];
 const TIER_RE = new RegExp('-(' + TIER_WORDS.join('|') + ')$');
-const CHANNEL_RE = new RegExp('-(' + CHANNEL_WORDS.join('|') + '|(?:渠道|线路|通道)[a-z0-9一二三四五六七八九十]*)$');
+const CHANNEL_RE = new RegExp('-(' + CHANNEL_WORDS.join('|') + '|(?:特价)?(?:渠道|线路|通道)[a-z0-9一二三四五六七八九十]*|优质渠道)$');
 const LEAD_TIER = new RegExp('^(' + TIER_WORDS.join('|') + ')[-_]');
 const BRACKET = /[-\s]*[\[(【（]([^\])】）]+)[\])】）]$/;
 const EFFORT = new Set(['xhigh', 'high', 'medium', 'low', 'minimal']);
@@ -52,7 +52,14 @@ const VARIANT_WORDS = ['uncensored', 'abliterated', 'advisor', 'free', 'build-fa
   // 2026-12-16: deepseek-v4.1-flash-deep mode suffix
   'deep',
   // 2026-12-17: gift-group / web-task channel suffixes (glm-5.4-赠品, gemini-4-neon-webtask)
-  '赠品', 'webtask'];
+  '赠品', 'webtask',
+  // 2026-12-17 expansion batch (1242 vendors) junk variants
+  'auto', 'hp', 'sp', 'cf', 'x2', 'flatcost', 'per-call', 'percall', 'call', 'times', 'once', 'group', 'original',
+  'agentic', 'ultracode', 'power', 'time', 'tt', 'agv', 'armor', 'as', 'c1', 'cli', 'resist', 'web', 'nova',
+  'geminimode', 'deprecated', 'derestricted', 'apex', 'qm', 'hk', 'ad', 'buddy', 'gb300', 'us', 'zbs',
+  'ads', 'with-ads', 'mod', 'toy', 'uu', 'wb', 'pojia', 'offical', 'peak', 'ext', 'fg', 'qc', 'lossless', 'csf',
+  'basispoints', 'cc-format', 'format', 'daybreak-blue', 'decisions', 'kedaya', 's1', 'fk', 'none', 'new', 'spot',
+  'v1', '优质', '微注入', '0注入', '正价次', '按次', '备用', '企业特供', '特价优质', '高质量', '优惠', '宝宝', '听话', '大白话', '满血pro', '高速版', '次'];
 const VARIANT_RE = new RegExp('-(' + VARIANT_WORDS.join('|') + ')$');
 
 function stripOnce(s, tags) {
@@ -127,6 +134,13 @@ export function canonOf(sku) {
   // v20 (2026-12-16): round brackets too, stacked after square ones ([流萤](按量)gemini-3.8-flash)
   while ((m = /^[\[【(（]([^\]】)）]+)[\]】)）]\s*/.exec(s))) { tags.channel.push(m[1]); s = s.slice(m[0].length); }
   s = s.replace(/^(token|openai|z-ai|e2ee|ssvip|orcacyber)-/, ''); // v19c: vendor/route prefixes
+  s = s.replace(/^(?:us\.)?anthropic\./, ''); // Bedrock ids: anthropic.claude-opus-5-v1:0
+  // glued channel prefix with no separator (情感强化gemini-4-argon, Count-[官]gemini-3.8-flash):
+  // cut everything before the family token when the SKU does not start with a family
+  if (!/^(claude|gpt|gemini|glm|grok|qwen|kimi|deepseek)(-|$)/.test(s)) {
+    const fm = /(claude|gpt|gemini|glm|grok|qwen|kimi|deepseek)-/.exec(s);
+    if (fm && fm.index > 0) { tags.channel.push(s.slice(0, fm.index)); s = s.slice(fm.index); }
+  }
   // 2026-12-16: channel prefixes before the family name (ag-/mf-/nexus-/chat-/官key:…)
   for (let i = 0; i < 3 && !/^(claude|gpt|gemini|glm|grok|qwen[\d.]*|kimi|deepseek)(-|$)/.test(s); i++) {
     const pm = /^[^\s:-]+[-:]/.exec(s);
@@ -134,6 +148,8 @@ export function canonOf(sku) {
     tags.channel.push(pm[0].slice(0, -1)); s = s.slice(pm[0].length);
   }
   s = s.replace(/-(haike|hukai)(?=-|$)/, '-haiku').replace(/-hydroge(?=-|$)/, '-hydrogen'); // vendor misspellings
+  s = s.replace(/-(ops|opue)(?=-)/, '-opus').replace(/-sennet(?=-)/, '-sonnet').replace(/-(astr|astrax|astro)(?=-|$)/, '-astra');
+  s = s.replace(/-orchestrator-(?=(argon|carbon|hydrogen|neon)(-|$))/, '-'); // gemini-4-orchestrator-argon
   s = s.replace(/-(20\d\d)-(\d)-(\d)(?=-|$)/, '-$2.$3'); // claude-haiku-2025-4-5 = Haiku 4.5
   s = s.replace(/-(pro|flash|flash-lite|max|chat|codex)-(?=(argon|carbon|hydrogen|neon|sol|terra|luna|astra)(-|$))/, '-'); // gemini-4-pro-argon
   s = s.replace(/^am-(?=(?:gemini|claude|gpt|glm|grok|qwen|kimi|deepseek)-)/, ''); // v20: am-gemini-3.8-flash-tts channel prefix
@@ -141,7 +157,7 @@ export function canonOf(sku) {
   s = s.replace(/^按量[a-z寿眉]*-?/, ''); // v19c: 按量/按量k/按量寿眉 route prefix without brackets
   s = s.replace(/@.*$/, ''); // v19c: @kiro-claude-1 style channel suffix
   s = s.replace(/~.*$/, ''); // v19c: ~vip-<hash> channel suffix
-  s = s.replace(/-[a-z]?池$/, ''); // v19c: -a池/-d池 pool suffix
+  s = s.replace(/-[a-z]?池$/, '').replace(/号池$/, ''); // v19c: -a池/-d池 pool suffix; 2026-12-17: -pro号池
   s = s.replace(/^gpt-(\d)(\d)(?=-|$)/, 'gpt-$1.$2'); // v19c: gpt-56-sol → gpt-5.6-sol
   s = s.replace(/^(glm|grok)-(\d)(\d)(?=-|$)/, '$1-$2.$3'); // v20: glm-53 / grok-47 dotless shorthand
   s = s.replace(/^kimi-k(\d)(\d)(?=-|$)/, 'kimi-k$1.$2'); // v20: kimi-k31 → k3.1
