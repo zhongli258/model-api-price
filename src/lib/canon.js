@@ -69,7 +69,9 @@ const VARIANT_WORDS = ['uncensored', 'abliterated', 'advisor', 'free', 'build-fa
   'curosr', 'fake', 'mini', 'reasoning', 'control', 'fp8', 'pro5x', 'claude', '官代', '超级特价', '原价',
   'exp', 'review', 'private',
   // 2026-12-18 push build (canon 81 vs offline 69): direct-route / platform / disabled / obliteratus tails
-  'direct', 'sub2api', 'disabled', 'obliteratus'];
+  'direct', 'sub2api', 'disabled', 'obliteratus',
+  // 2026-12-18 ChuanAPI snapshot: gpt-5.6-sol-dynamic (tiered billing mode suffix)
+  'dynamic'];
 const VARIANT_RE = new RegExp('-(' + VARIANT_WORDS.join('|') + ')$');
 
 function stripOnce(s, tags) {

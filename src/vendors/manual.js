@@ -1,7 +1,7 @@
 // Vendors that cannot be refreshed automatically: their last known rows (v5, verified 2026-11-27) are served as-is,
 // marked refresh:"manual". Re-verify by hand and redeploy (worker/build_meta.py regenerates manual_rows.js).
 export const MANUAL = {
-  chuanapi: 'ChuanAPI /api/pricing 需登录（401）；公开模型目录 /models/ 只显示“起”价，与模型卡/模型广场的分组档位价不一致，保留上次人工核对值',
+  chuanapi: 'ChuanAPI /api/pricing 需登录（401）；价格为 2026-12-18 登录后模型广场列表页最低组（首组）显示价 $ / 1M tokens',
   initapi: 'initapi.ai 模型广场需登录（JWT 会话），不在 Worker 中保存用户会话',
   hualong_manual: '华龙 AI 按次/积分计费模型（非 token 计价），无逐 token 单价；token 计价模型由 hualong 自动刷新',
   kekecode: 'KeKe Code 模型广场需登录（Sub2API JWT），Worker 不保存登录会话；价格为 2026-12-18 登录后页面显示的实付价（YOUR PRICE 折后）',
