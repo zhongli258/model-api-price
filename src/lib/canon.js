@@ -67,7 +67,9 @@ const VARIANT_WORDS = ['uncensored', 'abliterated', 'advisor', 'free', 'build-fa
   'dsh', 'guan', 'backup', 'antigravity', 'anti', 'antitrunc', 'anyrouter', 'agentrouter', 'chatsflow', 'chatflows',
   'nofx', 'justwoker', 'xinjianya', 'qiandao', 'official-key', 'jailbreak', 'mistral', 'tk001', 'wsjj', 'jzyj',
   'curosr', 'fake', 'mini', 'reasoning', 'control', 'fp8', 'pro5x', 'claude', '官代', '超级特价', '原价',
-  'exp', 'review', 'private'];
+  'exp', 'review', 'private',
+  // 2026-12-18 push build (canon 81 vs offline 69): direct-route / platform / disabled / obliteratus tails
+  'direct', 'sub2api', 'disabled', 'obliteratus'];
 const VARIANT_RE = new RegExp('-(' + VARIANT_WORDS.join('|') + ')$');
 
 function stripOnce(s, tags) {
@@ -75,6 +77,8 @@ function stripOnce(s, tags) {
   // 2026-12-16: full date stamp first — numeric variant words ('23', '60') otherwise eat the day
   // (gpt-5.5-2026-04-23 → -23 stripped, leaving unparseable -2026-04 → "GPT-5.5 2026 04")
   if ((m = /(?:-|@)(\d{4}-\d{2}-\d{2}|\d{8})$/.exec(s)) && m.index > 0) { tags.date.push(m[1]); return s.slice(0, m.index); }
+  // 2026-12-18: date + channel number tail (deepseek-v4.1-flash-1214-012)
+  if ((m = /-(\d{4}-\d{3})$/.exec(s)) && m.index > 0 && /[a-z]/.test(s.slice(0, m.index).split('-').pop())) { tags.date.push(m[1]); return s.slice(0, m.index); }
   // v19: variant suffixes (same model, different channel/mode)
   // 2026-12-17 (user: 「glm的 把flash的分出来」): GLM Flash is its own canonical name —
   // flash/flashx/flash-lite on a glm-* SKU are kept (flashx/flash-lite normalized to flash in canonOf),
