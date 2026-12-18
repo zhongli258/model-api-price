@@ -23,6 +23,7 @@ const PREC = { '||': 1, '&&': 2, '==': 3, '!=': 3, '<': 4, '<=': 4, '>': 4, '>='
 const FUNCS = new Set(['tier', 'param', 'hour', 'weekday']);
 
 export function parse(src) {
+  src = String(src).replace(/^v1:/, ''); // orbiorbi fork prefixes billing_expr with a version tag
   const t = tokenize(src); let i = 0;
   const peek = () => t[i], next = () => t[i++];
   const isOp = (tok, op) => tok[0] === 'op' && tok[1] === op;
@@ -97,7 +98,7 @@ export function evaluate(n, env) {
   throw new Unsupported('bad node');
 }
 
-const VARS = ['p', 'c', 'cr', 'cc', 'cc1h', 'cc12h', 'cc5m', 'img', 'img_o', 'ai', 'image_count'];
+const VARS = ['p', 'c', 'cr', 'cc', 'cc1h', 'cc12h', 'cc5m', 'cc30m', 'img', 'img_o', 'ai', 'image_count'];
 
 function coeffs(ast, len, hourSH, weekdaySH) {
   const res = []; let label = null;

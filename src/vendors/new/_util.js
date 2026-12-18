@@ -1,7 +1,7 @@
 // Helpers for the v10 new-vendor modules (own file; shared lib/* is read-only for these modules).
 import { makeRow, getJSON, getText, UA } from '../../lib/common.js';
 import { whitelistFamily } from '../../lib/whitelist.js';
-import { newapiTiers, publicGroups, groupPricingTiers, groupModelPricingTiers, modelGroupRatio } from '../../lib/newapi.js';
+import { newapiTiers, publicGroups, modelGroupRatio, resolvePricing, adjustCacheTiers } from '../../lib/newapi.js';
 
 export { makeRow, getJSON, getText };
 /** cheap pre-filter: same family rule index.js applies later. whitelistFamily builds ~20 RegExps per call, so first drop
@@ -63,9 +63,9 @@ export function newapiX(opts) {
       const rows = []; let skipped = 0, filtered = 0; const errors = {};
       const memo = new Map(); // identical billing_expr strings (timed peak/off-peak exprs evaluate 168 slots) are evaluated once
       const tiersOf = m => {
-        if (m.billing_mode !== 'tiered_expr' || !m.billing_expr || (m.quota_type || 0) !== 0) return newapiTiers(m);
+        if (m.billing_mode !== 'tiered_expr' || !m.billing_expr || (m.quota_type || 0) !== 0) return newapiTiers(m, api);
         let r = memo.get(m.billing_expr);
-        if (r === undefined) { try { r = (fastTiers && fastTiers(m)) || newapiTiers(m); } catch (e) { r = e; } memo.set(m.billing_expr, r); }
+        if (r === undefined) { try { r = (fastTiers && fastTiers(m)) || newapiTiers(m, api); } catch (e) { r = e; } memo.set(m.billing_expr, r); }
         if (r instanceof Error) throw r;
         return r;
       };
@@ -77,14 +77,16 @@ export function newapiX(opts) {
         const groups = publicGroups(api, m);
         if (!groups.length) { skipped++; continue; }
         for (const g of groups) {
-          let gt = null;
-          try { gt = groupPricingTiers(m, g) || groupModelPricingTiers(api, m, g, gr[g]); } catch { gt = null; }
-          if (gt === 'skip') continue;
-          const k = (gt ? gt.k : modelGroupRatio(api, m, g, gr[g])) * F;
-          const useTiers = (gt && gt.tiers) ? gt.tiers : tiers;
+          let rp = null;
+          try { rp = resolvePricing(api, m, g, gr[g], tiers); } catch { rp = null; }
+          if (rp === 'skip') continue;
+          const groupK = rp ? rp.k : modelGroupRatio(api, m, g, gr[g]);
+          const k = rp && rp.final ? 1 : groupK * F;
+          let useTiers = (rp && rp.tiers) ? rp.tiers : tiers;
           if (!useTiers) { skipped++; continue; }
+          useTiers = adjustCacheTiers(m, g, useTiers, groupK);
           for (const t of useTiers) {
-            const f = v => (v == null ? null : v * k);
+            const f = v => (v == null ? null : t.final ? v : v * k);
             rows.push(row(id, recharge, {
               sku: m.model_name, group: g, cond: `${g} 分组；${t.label}`, sym, vals: [f(t.in), f(t.out), f(t.cr)], today,
               note: `${rule}（${g} ${gr[g]}x${F !== 1 ? `，币种系数 ${F}` : ''}）`, label, source,

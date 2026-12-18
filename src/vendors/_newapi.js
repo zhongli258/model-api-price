@@ -1,6 +1,6 @@
 // Shared runner for New-API sites (/api/pricing + /api/status). Display price = base ($/1M quota) × group ratio × currency factor.
 import { getJSON, makeRow } from '../lib/common.js';
-import { newapiTiers, publicGroups, groupPricingTiers, groupModelPricingTiers, modelGroupRatio } from '../lib/newapi.js';
+import { newapiTiers, publicGroups, modelGroupRatio, resolvePricing, adjustCacheTiers } from '../lib/newapi.js';
 
 /**
  * opts: id, base (site origin), sym ('$'|'¥'), rule (note text), mode: 'per-group' | 'lowest-group',
@@ -21,7 +21,7 @@ export function newapiVendor(opts) {
       const rows = []; let skipped = 0; const errors = {};
       for (const m of api.data) {
         let tiers;
-        try { tiers = newapiTiers(m); } catch (e) { tiers = null; errors[e.message] = (errors[e.message] || 0) + 1; } // group_pricing may still price some groups
+        try { tiers = newapiTiers(m, api); } catch (e) { tiers = null; errors[e.message] = (errors[e.message] || 0) + 1; } // group_pricing may still price some groups
         let groups = publicGroups(api, m);
         if (!groups.length) { skipped++; continue; }
         if (mode === 'lowest-group') {
@@ -30,14 +30,16 @@ export function newapiVendor(opts) {
           groups = [{ g: lo, label: `所有分组（页面默认卡片；最低倍率组 ${lo}，共 ${n} 个分组）` }];
         } else groups = groups.map(g => ({ g, label: g }));
         for (const { g, label } of groups) {
-          let gt = null;
-          try { gt = groupPricingTiers(m, g) || groupModelPricingTiers(api, m, g, gr[g]); } catch { gt = null; }
-          if (gt === 'skip') continue;
-          const k = (gt ? gt.k : modelGroupRatio(api, m, g, gr[g])) * F;
-          const useTiers = (gt && gt.tiers) ? gt.tiers : tiers;
+          let rp = null;
+          try { rp = resolvePricing(api, m, g, gr[g], tiers); } catch { rp = null; }
+          if (rp === 'skip') continue;
+          const groupK = rp ? rp.k : modelGroupRatio(api, m, g, gr[g]);
+          const k = rp && rp.final ? 1 : groupK * F;
+          let useTiers = (rp && rp.tiers) ? rp.tiers : tiers;
           if (!useTiers) { skipped++; continue; }
+          useTiers = adjustCacheTiers(m, g, useTiers, groupK);
           for (const t of useTiers) {
-            const f = v => (v == null ? null : v * k);
+            const f = v => (v == null ? null : t.final ? v : v * k);
             rows.push(makeRow(id, {
               sku: m.model_name, group: label, cond: `${g} 分组；${t.label}`, sym, vals: [f(t.in), f(t.out), f(t.cr)], today,
               note: `${rule}（${g} ${gr[g]}x${F !== 1 ? `，币种系数 ${F}` : ''}）`,
