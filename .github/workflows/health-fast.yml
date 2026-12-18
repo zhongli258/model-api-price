@@ -1,11 +1,10 @@
 name: health-fast
-# 5 分钟准实时可用率快车道：只跑 summary 接口厂商（1 请求/家）的 24h 窗口。
-# 与每小时 health / 每天 prices 分开 concurrency 组（不排队等慢车道）；
-# 发布时基于最新 gh-pages 只合并 health 文件 + force-with-lease 重试，防互相覆盖。
-# Actions cron 最短 5 分钟且可能延迟/丢弃高峰期触发，属准实时而非真实时。
+# 可用率快车道（自循环版）：一个 job 内每约 5 分钟跑一轮 summary 接口厂商 24h 窗口，
+# 连续跑约 5 小时 50 分；schedule 每 6 小时启动新一轮接力（concurrency 取消旧轮）。
+# 不再依赖 Actions */5 cron 的准时性（实测延迟/丢弃严重，间隔曾达 3.5 小时）。
 on:
   schedule:
-    - cron: '*/5 * * * *'
+    - cron: '0 */6 * * *'
   workflow_dispatch:
 permissions:
   contents: write
@@ -15,7 +14,7 @@ concurrency:
 jobs:
   health-fast:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 360
     steps:
       - uses: actions/checkout@v4
       - name: Restore state from gh-pages
@@ -30,9 +29,22 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Fetch fast-lane availability (summary vendors, 24h)
-        run: node scripts/health-fast.mjs
-      - name: Publish health update to gh-pages (lease + retry)
+      - name: Fast-lane loop (round every ~5 min for ~5h50m)
         env:
           GH_TOKEN: ${{ github.token }}
-        run: bash scripts/publish-fast.sh
+        run: |
+          end=$(( $(date +%s) + 21000 ))
+          round=0
+          while [ "$(date +%s)" -lt "$end" ]; do
+            round=$((round+1))
+            start=$(date +%s)
+            echo "=== round $round $(date -u +%FT%TZ) ==="
+            node scripts/health-fast.mjs || echo "health-fast round $round failed, continue"
+            bash scripts/publish-fast.sh || echo "publish round $round failed, continue"
+            elapsed=$(( $(date +%s) - start ))
+            wait=$(( 300 - elapsed ))
+            if [ "$wait" -gt 0 ] && [ $(( $(date +%s) + wait )) -lt "$end" ]; then
+              sleep "$wait"
+            fi
+          done
+          echo "loop finished after $round rounds"
