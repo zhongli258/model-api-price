@@ -1,10 +1,12 @@
 name: health-fast
 # 可用率快车道（自循环版）：一个 job 内每约 5 分钟跑一轮 summary 接口厂商 24h 窗口，
-# 连续跑约 5 小时 50 分；schedule 每 6 小时启动新一轮接力（concurrency 取消旧轮）。
+# 连续跑约 5 小时 50 分；schedule 每 2 小时尝试启动新一轮接力（concurrency 取消旧轮）。
+# 2026-12-19 实测：6 小时 cron 延迟近 3 小时启动、17:40 JST 结束，下一轮 cron 要等 21:00 JST，
+# 可用率断档 3 小时以上。改每 2 小时尝试后，旧轮还在跑时新轮就能接上，延迟被重叠吸收。
 # 不再依赖 Actions */5 cron 的准时性（实测延迟/丢弃严重，间隔曾达 3.5 小时）。
 on:
   schedule:
-    - cron: '0 */6 * * *'
+    - cron: '0 */2 * * *'
   workflow_dispatch:
 permissions:
   contents: write
