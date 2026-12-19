@@ -53,6 +53,7 @@ export const KNOWN_CANON = new Set([
   "Gemini 3.8", "Gemini 4",
   "Gemini 4 Argon",
   "Gemini 4 Carbon",
+  "Gemini 4 Helium",
   "Gemini 4 Hydrogen",
   "Gemini 4 Neon",
   "Grok 4.7",

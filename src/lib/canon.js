@@ -71,7 +71,9 @@ const VARIANT_WORDS = ['uncensored', 'abliterated', 'advisor', 'free', 'build-fa
   // 2026-12-18 push build (canon 81 vs offline 69): direct-route / platform / disabled / obliteratus tails
   'direct', 'sub2api', 'disabled', 'obliteratus',
   // 2026-12-18 ChuanAPI snapshot: gpt-5.6-sol-dynamic (tiered billing mode suffix)
-  'dynamic'];
+  'dynamic',
+  // 2026-12-19: AIS channel tail (「Hu」gemini-4-hydrogen-AIS-Token → Gemini 4 Hydrogen)
+  'ais'];
 const VARIANT_RE = new RegExp('-(' + VARIANT_WORDS.join('|') + ')$');
 
 function stripOnce(s, tags) {
@@ -105,8 +107,11 @@ function stripOnce(s, tags) {
   if ((m = TIER_RE.exec(s))) { tags.tier.push(m[1]); return s.slice(0, m.index); }
   // v18: jailbreak-preset channel written without a separator (…-1017破甲, gemini-4-argon baobao破甲) → channel marker
   if ((m = /[\s-]*((?:baobao)?(?:破甲|特调))$/.exec(s)) && m.index > 0) { tags.channel.push(m[1]); return s.slice(0, m.index); }
+  // 2026-12-19: numbered cyber channel tail (deepseek-v4.1-flash-1214-cyber2)
+  if ((m = /-(cyber\d+)$/.exec(s)) && m.index > 0) { tags.channel.push(m[1]); return s.slice(0, m.index); }
   // 2026-12-18: glued CJK / emoji tails (claude-opus-5-5华强北满血, deepseek-v4.1-flash自部署, glm-5.3-flash-🐼)
-  if ((m = /-?([一-鿿]+)$/.exec(s)) && m.index > 0 && /[a-z0-9]$/.test(s.slice(0, m.index))) { tags.channel.push(m[1]); return s.slice(0, m.index); }
+  // 2026-12-19: CJK slogan tail may carry trailing punctuation (gpt-6.3-astra-官方不崩我不崩！)
+  if ((m = /-?([一-鿿]+)[!！。.,，、~～]*$/.exec(s)) && m.index > 0 && /[a-z0-9]$/.test(s.slice(0, m.index))) { tags.channel.push(m[1]); return s.slice(0, m.index); }
   if ((m = /-?([^\x00-\x7f]+)$/.exec(s)) && m.index > 0) { tags.channel.push(m[1]); return s.slice(0, m.index); }
   // 2026-12-18: context-size / multiplier / numbered-tier tails (-350k, -x0.2, -特价2, -t2)
   if ((m = /-(\d+k|x\d+(?:\.\d+)?|特价\d+|t\d+)$/.exec(s)) && m.index > 0) { tags.channel.push(m[1]); return s.slice(0, m.index); }
