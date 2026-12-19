@@ -167,6 +167,10 @@ function structuredTiers(api, m) {
  *  already visitor-display amounts and must not be multiplied); throws Unsupported for non-token models */
 export function newapiTiers(m, api) {
   if ((m.quota_type || 0) !== 0) throw new Unsupported('per-call model');
+  // pricing_class (ai-pixel market fork, bundle-verified 2026-12-19): only 'token' models display
+  // token prices; fixed_call/task_usage display per-call amounts and 'unpriced' has no price —
+  // their model_ratio is the 37.5 placeholder, so ratio tiers would fabricate rows (grok-4.7@500k).
+  if (m.pricing_class && m.pricing_class !== 'token') throw new Unsupported('pricing_class ' + m.pricing_class);
   if (m.billing_mode === 'tiered_expr' && m.billing_expr) {
     let tiers = exprTiers(m.billing_expr).map(t => ({ label: t.label, in: t.p, out: t.c, cr: t.cr ? t.cr : null }));
     // display_discount_price (xmax): visitor input price is expr input × 0.36 uniformly
