@@ -73,7 +73,9 @@ const VARIANT_WORDS = ['uncensored', 'abliterated', 'advisor', 'free', 'build-fa
   // 2026-12-18 ChuanAPI snapshot: gpt-5.6-sol-dynamic (tiered billing mode suffix)
   'dynamic',
   // 2026-12-19: AIS channel tail (「Hu」gemini-4-hydrogen-AIS-Token → Gemini 4 Hydrogen)
-  'ais'];
+  'ais',
+  // 2026-12-19 push build (canon 71 vs offline 70): sss channel-code tail (deepseek-v4.1-flash-1214-sss)
+  'sss'];
 const VARIANT_RE = new RegExp('-(' + VARIANT_WORDS.join('|') + ')$');
 
 function stripOnce(s, tags) {
