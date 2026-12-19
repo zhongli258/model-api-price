@@ -49,7 +49,7 @@ function effectiveRate(g, m, p) {
   return { rate, sym: '$', note: null };
 }
 
-export function sub2apiUsdVendor(id, url) {
+export function sub2apiUsdVendor(id, url, label) {
   return {
     id, url,
     async run({ today }) {
@@ -81,6 +81,7 @@ export function sub2apiUsdVendor(id, url) {
                 : t;
               const f = v => (v == null ? null : v * 1e6 * k);
               rows.push(makeRow(id, {
+                label,
                 sku: m.name, group: g.name, cond: `${g.name}；${t.label}${pk ? `；高峰（${pk.text}）` : (peaks.length ? '；平时（非高峰时段）' : '')}`,
                 sym: eff.sym, vals: [f(tier.in), f(tier.out), f(tier.cr)], today,
                 note: eff.note || `页面显示 $ / 1M tokens；YOUR PRICE = 官方价 × 分组倍率（本组 ${g.rate_multiplier}x${pk ? `，高峰时段 ×${pk.mult} → ${Number(k.toPrecision(6))}x` : ''}${peakNote(g)}）`,

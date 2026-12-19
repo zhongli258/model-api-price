@@ -24,7 +24,7 @@ const CONF = [["v00ccc", "00ccc.cn", "New API", 0, "USD", "$", "¥7.3 = $1 额�
 
 export const EXPAND1217B_NAMES = Object.fromEntries(CONF.map(c => [c[0], c[2]]));
 export const EXPAND1217B = CONF.map(([id, domain, name, platform, disp, sym, recharge]) => {
-  if (platform === 1) return wrap(sub2apiUsdVendor(id, `https://${domain}/api/v1/model-plaza`));
+  if (platform === 1) return wrap(sub2apiUsdVendor(id, `https://${domain}/api/v1/model-plaza`, `[${name}](https://${domain}/)`));
   const factor = disp === 'CNY' ? (sd => sd.usd_exchange_rate || 1)
     : disp === 'CUSTOM' ? (sd => sd.custom_currency_exchange_rate || 1) : undefined;
   const rule = disp === 'CNY' ? '页面显示 ¥ / 1M（quota_display_type=CNY）；价格 = 基础价 × 分组倍率 × 汇率'

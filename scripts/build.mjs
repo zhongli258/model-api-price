@@ -103,8 +103,18 @@ const gmins = {}; let total = 0, unpriced = 0;
 const canonAgg = {}; const vendorIndex = []; const cheap = []; const perVendor = [];
 const allRows = [];
 
+const autoById = new Map(AUTO.map(v => [v.id, v]));
 const addVendor = (id, rows, fresh) => {
 const sm = summarize(rows);
+// Vendor cell must be a link: Sub2API batch rows carry only the vendor id in
+// values[2] (no markdown label), so synthesize [name](https://host/) from the
+// registry module's pricing/plaza URL. Also fixes host (was the id fallback).
+if (!/\[[^\]]+\]\(https?:\/\/[^)]+\)/.test(sm.meta[0] || '')) {
+try {
+const host = new URL(autoById.get(id)?.url).hostname.toLowerCase().replace(/^www\./, '');
+if (host) { sm.meta[0] = `[${NAMES[id] || id}](https://${host}/)`; sm.host = host;}
+} catch {}
+}
 for (const [k, n] of Object.entries(sm.mins)) if (!(k in gmins) || n < gmins[k]) gmins[k] = n;
 total += sm.count; unpriced += sm.unpriced;
 if (sm.cheap) cheap.push(...sm.cheap);

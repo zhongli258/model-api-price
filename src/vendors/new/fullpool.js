@@ -25,7 +25,7 @@ const CONF = [["banban", "api.banban.help", "伴伴API", 0, "USD", "$", "¥1 = $
 
 export const FULLPOOL_NAMES = Object.fromEntries(CONF.map(c => [c[0], c[2]]));
 export const FULLPOOL = CONF.map(([id, domain, name, platform, disp, sym, recharge]) => {
-  if (platform === 1) return wrap(sub2apiUsdVendor(id, `https://${domain}/api/v1/model-plaza`));
+  if (platform === 1) return wrap(sub2apiUsdVendor(id, `https://${domain}/api/v1/model-plaza`, `[${name}](https://${domain}/)`));
   const factor = disp === 'CNY' ? (sd => sd.usd_exchange_rate || 1)
     : disp === 'CUSTOM' ? (sd => sd.custom_currency_exchange_rate || 1) : undefined;
   const rule = disp === 'CNY' ? '页面显示 ¥ / 1M（quota_display_type=CNY）；价格 = 基础价 × 分组倍率 × 汇率'
