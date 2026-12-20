@@ -263,3 +263,5 @@ export function applyCanon(row) {
   row.values[4] = note ? (cond ? cond + '；' + note : note) : cond;
   return row;
 }
+
+// canon cross-family codename fix live check 2026-12-20
