@@ -126,7 +126,8 @@ function stripOnce(s, tags) {
   if ((m = /(?:-|@)(\d{4}-\d{2}-\d{2}|\d{8}|\d{6}|\d{2}-\d{4}|\d{2}-\d{2}|\d{4})$/.exec(s))) { // v10: + YYMMDD (-260910)
     // never eat a version: "-06-17"/"-1017" only when what remains still ends in a letter-bearing token or a dotted version
     const rest = s.slice(0, m.index);
-    if (/[a-z]/.test(rest.split('-').pop()) || /\d\.\d+$/.test(rest) || /-\d-\d$/.test(rest) || m[0][0] === '@' || m[1].length >= 8) { tags.date.push(m[1]); return rest; }
+    // 2026-12-20: doubled date tail (deepseek-v4-1-flash-1214-261214) — YYMMDD after an MMDD tail
+    if (/[a-z]/.test(rest.split('-').pop()) || /\d\.\d+$/.test(rest) || /-\d-\d$/.test(rest) || m[0][0] === '@' || m[1].length >= 8 || (m[1].length === 6 && /-\d{4}$/.test(rest))) { tags.date.push(m[1]); return rest; }
   }
   // thinking variants
   if ((m = /-(?:extended-)?(?:thinking|think)(?:-(?:\*|\d+|all))?$/.exec(s))) { tags.effort.push(m[0].slice(1)); return s.slice(0, m.index); }
@@ -213,6 +214,15 @@ export function canonOf(sku) {
   // v10: dash-separated minor after a v/k version letter (deepseek-v4-1-flash → v4.1, kimi-k3-1 → k3.1)
   s = s.replace(/(^|-)([vk])(\d+)-(\d)(?=-|$)/g, '$1$2$3.$4');
   s = s.replace(/(^|-)(\d+)\.0(?=-|$)/g, '$1$2');
+  // 2026-12-20: codenames belong to one family (Sol/Terra/Luna/Astra/Mercury=GPT,
+  // Opus/Sonnet/Haiku/Fable/Mythos=Claude, Argon/Carbon/Hydrogen/Neon/Barium/Helium=Gemini);
+  // a foreign codename (claude-6.1-sol) is a vendor-made label, strip it as channel marker
+  const CODENAME_OWNER = { sol: 'gpt', terra: 'gpt', luna: 'gpt', astra: 'gpt', mercury: 'gpt', opus: 'claude', sonnet: 'claude', haiku: 'claude', fable: 'claude', mythos: 'claude', argon: 'gemini', carbon: 'gemini', hydrogen: 'gemini', neon: 'gemini', barium: 'gemini', helium: 'gemini' };
+  const fam = (s.split('-')[0] || '').replace(/\d.*$/, '');
+  s = s.split('-').filter((p, i) => {
+    if (i > 0 && CODENAME_OWNER[p] && CODENAME_OWNER[p] !== fam) { tags.channel.push(p); return false; }
+    return true;
+  }).join('-');
   const parts = s.split('-').filter(Boolean);
   let name;
   if (parts[0] === 'gpt' && /^\d/.test(parts[1] || '')) name = ['GPT-' + parts[1], ...parts.slice(2).map(cap)].join(' ');
