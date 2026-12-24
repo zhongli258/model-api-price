@@ -75,7 +75,13 @@ const VARIANT_WORDS = ['uncensored', 'abliterated', 'advisor', 'free', 'build-fa
   // 2026-12-19: AIS channel tail (「Hu」gemini-4-hydrogen-AIS-Token → Gemini 4 Hydrogen)
   'ais',
   // 2026-12-19 push build (canon 71 vs offline 70): sss channel-code tail (deepseek-v4.1-flash-1214-sss)
-  'sss'];
+  'sss',
+  // 2026-12-22 build (canon 68→84): -eap early-access channel tail (12 one-row names), truncated
+  // -compac (=compact, gpt-6.2-astra-compac), -GA release-stage tail (deepseek-v4.1-flash-GA)
+  'eap', 'compac', 'ga',
+  // 2026-12-24 build (canon 79→83): research/ollama/obliterated/unrestricted mode tails,
+  // GLM-5.3-Flash-Base-navice channel tail, deepseek-…-uf-A01 channel code
+  'research', 'ollama', 'obliterated', 'unrestricted', 'base', 'navice', 'uf'];
 const VARIANT_RE = new RegExp('-(' + VARIANT_WORDS.join('|') + ')$');
 
 function stripOnce(s, tags) {
@@ -116,7 +122,7 @@ function stripOnce(s, tags) {
   if ((m = /-?([一-鿿]+)[!！。.,，、~～]*$/.exec(s)) && m.index > 0 && /[a-z0-9]$/.test(s.slice(0, m.index))) { tags.channel.push(m[1]); return s.slice(0, m.index); }
   if ((m = /-?([^\x00-\x7f]+)$/.exec(s)) && m.index > 0) { tags.channel.push(m[1]); return s.slice(0, m.index); }
   // 2026-12-18: context-size / multiplier / numbered-tier tails (-350k, -x0.2, -特价2, -t2)
-  if ((m = /-(\d+k|x\d+(?:\.\d+)?|特价\d+|t\d+)$/.exec(s)) && m.index > 0) { tags.channel.push(m[1]); return s.slice(0, m.index); }
+  if ((m = /-(\d+k|x\d+(?:\.\d+)?|特价\d+|t\d+|a\d{2})$/.exec(s)) && m.index > 0) { tags.channel.push(m[1]); return s.slice(0, m.index); }
   // v18/v19: -max handled by VARIANT_WORDS above (all families merge, incl. Qwen 4 Max → Qwen 4)
   // v18: a bare channel number -2…-9 after an already dotted / v-version (deepseek-v4.1-flash-2, glm-5.3-2); claude-opus-5 untouched
   if ((m = /-([2-9])$/.exec(s)) && /(\d\.\d|(^|-)v\d)/.test(s.slice(0, m.index))) { tags.channel.push(m[1]); return s.slice(0, m.index); }

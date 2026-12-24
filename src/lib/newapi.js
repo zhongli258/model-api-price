@@ -182,6 +182,10 @@ export function newapiTiers(m, api) {
     if (num(m.price_multiplier) && m.price_multiplier !== 1) {
       tiers = tiers.map(t => ({ ...t, in: t.in * m.price_multiplier, out: t.out * m.price_multiplier, cr: t.cr != null ? t.cr * m.price_multiplier : null }));
     }
+    // model_discount_ratio (tokex, bundle-verified 2026-12-23): visitor price = expr × group_ratio × discount
+    if (num(m.model_discount_ratio) && m.model_discount_ratio >= 0 && m.model_discount_ratio !== 1) {
+      tiers = tiers.map(t => ({ ...t, in: t.in * m.model_discount_ratio, out: t.out * m.model_discount_ratio, cr: t.cr != null ? t.cr * m.model_discount_ratio : null }));
+    }
     return tiers;
   }
   const structured = structuredTiers(api, m);
@@ -283,6 +287,10 @@ export function modelGroupRatio(api, m, g, fallback) {
   }
   const ov = m.group_ratio_override && typeof m.group_ratio_override === 'object' && m.group_ratio_override[g];
   if (typeof ov === 'number') return ov;
+  // group_ratio_overrides[g] (autoflow, bundle-verified 2026-12-24: frontend merges it over
+  // group_ratio per model) replaces group_ratio[g]
+  const ovs = m.group_ratio_overrides && typeof m.group_ratio_overrides === 'object' && m.group_ratio_overrides[g];
+  if (typeof ovs === 'number') return ovs;
   const rr = api && api.route_ratio && api.route_ratio[m.model_name] && api.route_ratio[m.model_name][g];
   if (typeof rr === 'number') return rr;
   const ref = api && api.reference_pricing && api.reference_pricing.models && api.reference_pricing.models[m.model_name]
@@ -347,6 +355,9 @@ export function resolvePricing(api, m, g, fallbackK, baseTiers) {
   const cp = m.channel_prices && m.channel_prices[g];
   if (Array.isArray(cp) && cp.some(x => typeof x === 'string' && x.includes('fixed('))) return 'skip';
   if (m.per_call_group_price && typeof m.per_call_group_price[g] === 'number') return 'skip';
+  // request_group_prices_usd[g] (xiaofuli, bundle-verified 2026-12-24): group bills per request
+  // ($0.02/次）, model_ratio is a placeholder — no token row for that group
+  if (m.request_group_prices_usd && typeof m.request_group_prices_usd[g] === 'number') return 'skip';
   // logical aggregate group without effective subgroup mapping (suanwuyou default): not a visitor row
   if (api && api.logical_groups && Array.isArray(api.logical_groups[g]) && api.logical_groups[g].length > 1
     && !(m.effective_groups && m.effective_groups[g])) return 'skip';
