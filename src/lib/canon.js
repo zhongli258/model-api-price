@@ -81,7 +81,9 @@ const VARIANT_WORDS = ['uncensored', 'abliterated', 'advisor', 'free', 'build-fa
   'eap', 'compac', 'ga',
   // 2026-12-24 build (canon 79→83): research/ollama/obliterated/unrestricted mode tails,
   // GLM-5.3-Flash-Base-navice channel tail, deepseek-…-uf-A01 channel code
-  'research', 'ollama', 'obliterated', 'unrestricted', 'base', 'navice', 'uf'];
+  'research', 'ollama', 'obliterated', 'unrestricted', 'base', 'navice', 'uf',
+  // 2026-12-24 push build (canon 75 vs offline 72): ovoneai/xf channel tails, -slow speed tier
+  'ovoneai', 'xf', 'slow'];
 const VARIANT_RE = new RegExp('-(' + VARIANT_WORDS.join('|') + ')$');
 
 function stripOnce(s, tags) {
