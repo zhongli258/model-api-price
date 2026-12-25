@@ -83,7 +83,13 @@ const VARIANT_WORDS = ['uncensored', 'abliterated', 'advisor', 'free', 'build-fa
   // GLM-5.3-Flash-Base-navice channel tail, deepseek-…-uf-A01 channel code
   'research', 'ollama', 'obliterated', 'unrestricted', 'base', 'navice', 'uf',
   // 2026-12-24 push build (canon 75 vs offline 72): ovoneai/xf channel tails, -slow speed tier
-  'ovoneai', 'xf', 'slow'];
+  'ovoneai', 'xf', 'slow',
+  // 2026-12-25 build (canon 73→75): -decision mode tail (gpt-6-luna-decision, cf. decisions),
+  // -comum channel tail after date (deepseek-v4.1-flash-1017-comum)
+  'decision', 'comum',
+  // 2026-12-25 expansion precheck: -flat fixed-price tier / -nopeak off-peak tier
+  // (deepseek-v4.1-flash-flat, deepseek-v4.1-flash-nopeak)
+  'flat', 'nopeak', 'offpeak'];
 const VARIANT_RE = new RegExp('-(' + VARIANT_WORDS.join('|') + ')$');
 
 function stripOnce(s, tags) {
@@ -125,6 +131,10 @@ function stripOnce(s, tags) {
   if ((m = /-?([^\x00-\x7f]+)$/.exec(s)) && m.index > 0) { tags.channel.push(m[1]); return s.slice(0, m.index); }
   // 2026-12-18: context-size / multiplier / numbered-tier tails (-350k, -x0.2, -特价2, -t2)
   if ((m = /-(\d+k|x\d+(?:\.\d+)?|特价\d+|t\d+|a\d{2})$/.exec(s)) && m.index > 0) { tags.channel.push(m[1]); return s.slice(0, m.index); }
+  // 2026-12-25 expansion precheck: bare context-size tail -128/-256/-512/-1024 blocking
+  // flash merge ([按量]gemini-3.8-flash-128); codename + -e<digit> channel code (gpt-6-astra-e3)
+  if ((m = /-(128|256|512|1024)$/.exec(s)) && m.index > 0 && /[a-z]/.test(s.slice(0, m.index).split('-').pop())) { tags.channel.push(m[1]); return s.slice(0, m.index); }
+  if ((m = /-(sol|terra|luna|astra|mercury|opus|sonnet|haiku|fable|mythos|argon|carbon|hydrogen|neon|barium|helium)-(e\d)$/.exec(s))) { tags.channel.push(m[2]); return s.slice(0, m.index + m[1].length + 1); }
   // v18/v19: -max handled by VARIANT_WORDS above (all families merge, incl. Qwen 4 Max → Qwen 4)
   // v18: a bare channel number -2…-9 after an already dotted / v-version (deepseek-v4.1-flash-2, glm-5.3-2); claude-opus-5 untouched
   if ((m = /-([2-9])$/.exec(s)) && /(\d\.\d|(^|-)v\d)/.test(s.slice(0, m.index))) { tags.channel.push(m[1]); return s.slice(0, m.index); }
@@ -157,7 +167,9 @@ function cap(w) {
 
 /** Canonical info for a SKU: { name, key, tags: {channel[], date[], effort[], suffix[]} } */
 export function canonOf(sku) {
-  let s = String(sku).replace(/^`|`$/g, '').normalize('NFKC').replace(/[​-‍﻿]/g, '').trim().toLowerCase().replace(/_/g, '-').replace(/\s+/g, '-'); // 2026-12-16: space-separated SKUs (GPT-6 Sol, flash lite)
+  // 2026-12-25 expansion precheck: junk after newline/control chars (MySQL warning pasted
+  // into a SKU) or a |[...] pipe marker (claude-sonnet-4.5|[free]) is not part of the model
+  let s = String(sku).split(/[\r\n\u0000-\u001f|]/)[0].replace(/-+$/, '').replace(/^`|`$/g, '').normalize('NFKC').replace(/[​-‍﻿]/g, '').trim().toLowerCase().replace(/_/g, '-').replace(/\s+/g, '-'); // 2026-12-16: space-separated SKUs (GPT-6 Sol, flash lite)
   s = s.replace(/【[^】]*】/g, '').replace(/-随时.*$/, ''); // bracketed junk notes mid-SKU (deepseek…【…】-随时失效无售后)
   const tags = { channel: [], tier: [], date: [], effort: [], suffix: [] };
   let m;

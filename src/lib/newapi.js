@@ -279,6 +279,10 @@ export function modelGroupRatio(api, m, g, fallback) {
   if (typeof b === 'number') return b;
   const c = api && api.group_model_ratio && api.group_model_ratio[g] && api.group_model_ratio[g][m.model_name];
   if (typeof c === 'number') return c;
+  // api.line_ratio[g][sku] replaces group_ratio[g] for that model (lunaria, bundle-verified
+  // 2026-12-25: effective ratio map = {...group_ratio, ...line_ratio entries containing the model})
+  const lr = api && api.line_ratio && api.line_ratio[g] && api.line_ratio[g][m.model_name];
+  if (typeof lr === 'number') return lr;
   const pg = api && Array.isArray(api.pricing_groups) && api.pricing_groups.find(x => x && x.key === g);
   if (pg) {
     const d = pg.model_discounts && pg.model_discounts[m.model_name];

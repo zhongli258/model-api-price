@@ -63,5 +63,9 @@ export const KNOWN_CANON = new Set([
   "Claude 6.1", "Claude 6.2", "Claude Haiku 4.6", "Claude Haiku 5", "Claude Opus 5.1",
   "Claude Opus 5.6", "Claude Sonnet 5.6", "Gemini 4 Barium", "GLM 5.3 Flash",
   "GPT-5.6 Mercury", "GPT-6.2 Luna", "GPT-6.2 Terra", "GPT-6.3 Terra", "GPT-7 Astra",
-  "Kimi K3.2"
+  "Kimi K3.2",
+  // 2026-12-25 build: claude-6.3-astra (xuai) — cross-family astra stripped, Claude 6.3 kept
+  "Claude 6.3",
+  // 2026-12-25 expansion batch: gpt-5.6-astra listed as displayed SKU, kept distinct
+  "GPT-5.6 Astra"
 ]);
