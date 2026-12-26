@@ -1,0 +1,978 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#000000">
+<meta name="description" content="模型 API 报价对照表：各中转站分组价格，默认按输入价从低到高排列。">
+<title>模型 API 价格表</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+/* ============ tokens (v14: calmer, fewer borders/glows) ============ */
+:root{
+  --fg:#fff;
+  --muted:rgba(255,255,255,.62);
+  --dim:rgba(255,255,255,.38);
+  --faint:rgba(255,255,255,.12);
+  --hair:rgba(255,255,255,.07);
+  --mint:#a9f3c4;
+  --ice:#bcd2ff;
+  --amber:#ffc98a;
+  --ease:cubic-bezier(.22,.61,.36,1);
+  --sans:'Barlow',-apple-system,BlinkMacSystemFont,'PingFang SC','Hiragino Sans GB','Microsoft YaHei','Noto Sans CJK SC',sans-serif;
+  --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;color-scheme:dark}
+body{
+  margin:0;background:#000;color:#fff;
+  font-family:var(--sans);font-weight:400;font-size:14px;line-height:1.55;
+  -webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;
+  overflow-x:hidden;
+}
+::selection{background:rgba(169,243,196,.28);color:#fff}
+a{color:inherit}
+button{font-family:inherit}
+
+/* ============ liquid glass (one strong panel only) ============ */
+.liquid-glass-strong{
+  background:rgba(255,255,255,.012);
+  backdrop-filter:blur(40px);-webkit-backdrop-filter:blur(40px);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.1);
+  position:relative;overflow:hidden;
+}
+.liquid-glass-strong::before{
+  content:'';position:absolute;inset:0;border-radius:inherit;padding:1px;
+  background:linear-gradient(180deg,rgba(255,255,255,.32) 0%,rgba(255,255,255,.08) 22%,rgba(255,255,255,0) 45%,rgba(255,255,255,0) 60%,rgba(255,255,255,.08) 82%,rgba(255,255,255,.22) 100%);
+  -webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);-webkit-mask-composite:xor;
+  mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);mask-composite:exclude;
+  pointer-events:none;
+}
+
+/* ============ atmosphere (softer) ============ */
+.aura{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.aura .blob{position:absolute;border-radius:50%;filter:blur(110px);opacity:.38}
+.aura .b1{width:min(60vw,860px);aspect-ratio:1;left:-18vw;top:-30vh;background:radial-gradient(circle at 40% 40%,rgba(126,231,168,.26),transparent 68%)}
+.aura .b2{width:min(54vw,720px);aspect-ratio:1;right:-16vw;top:22vh;background:radial-gradient(circle,rgba(120,150,255,.2),transparent 70%)}
+.aura::after{content:'';position:absolute;inset:0;background:radial-gradient(120% 80% at 50% 0%,transparent 40%,rgba(0,0,0,.75) 100%)}
+
+/* ============ shell ============ */
+.wrap{position:relative;z-index:1;max-width:1480px;margin:0 auto;padding:clamp(36px,5.5vw,76px) clamp(14px,3.4vw,40px) 48px}
+
+/* ============ header ============ */
+.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:14px 28px;margin-bottom:clamp(20px,2.6vw,30px)}
+.top h1{margin:0;font-weight:500;font-size:clamp(26px,3.2vw,38px);line-height:1.1;letter-spacing:-.01em}
+.top h1 .en{font-weight:300;color:var(--dim);margin-left:.35em;letter-spacing:0}
+.sub{margin:8px 0 0;color:var(--muted);font-size:13.5px;font-variant-numeric:tabular-nums}
+.sub b{color:#fff;font-weight:500}
+.meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px 6px;font-size:12px;color:var(--dim);font-variant-numeric:tabular-nums}
+.meta .upd b{color:rgba(255,255,255,.8);font-weight:500}
+.meta .sep{color:rgba(255,255,255,.2)}
+.ghost{appearance:none;background:none;border:0;color:var(--muted);font:inherit;font-size:12px;padding:4px 8px;border-radius:8px;cursor:pointer;transition:color .18s var(--ease),background-color .18s var(--ease)}
+.ghost:hover{color:#fff;background:rgba(255,255,255,.06)}
+.ghost:focus-visible{outline:none;box-shadow:0 0 0 2px rgba(169,243,196,.45)}
+.ghost[aria-expanded]::after{content:'▾';margin-left:4px;font-size:9px;color:var(--dim);display:inline-block;transition:transform .18s var(--ease)}
+.ghost[aria-expanded="true"]::after{transform:rotate(180deg)}
+.ghost[disabled]{opacity:.5;cursor:progress}
+.st-dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--mint);margin-right:6px;vertical-align:1px}
+.st-dot.bad{background:#ff9b9b}
+.drawer{margin:-6px 0 22px;padding:16px 20px;border-radius:16px;background:rgba(255,255,255,.03);font-size:12.5px;color:var(--muted)}
+.drawer[hidden]{display:none}
+.drawer ul{margin:0;padding-left:1.1em;display:grid;gap:5px;line-height:1.6}
+.drawer li::marker{color:var(--dim)}
+.drawer b{color:rgba(255,255,255,.86);font-weight:500}
+.refresh-msg{font-size:12px;color:var(--muted);margin:-10px 0 18px}
+.refresh-msg:empty{display:none}
+.vstat-head{margin:0 0 10px;color:var(--dim)}
+.vstat{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:4px 18px;font-size:11.5px}
+.vstat div{display:flex;gap:6px;align-items:baseline;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vstat i{font-style:normal;width:6px;height:6px;border-radius:50%;flex:none;background:var(--mint)}
+.vstat i.bad{background:#ff9b9b}
+.vstat i.man{background:rgba(255,255,255,.35)}
+.vstat span{color:var(--dim);overflow:hidden;text-overflow:ellipsis}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;flex:none;vertical-align:1px}
+.dot.usd{background:var(--mint)}
+.dot.cny{background:var(--amber)}
+
+/* ============ panel ============ */
+.panel{border-radius:24px}
+.controls{
+  display:grid;grid-template-columns:minmax(190px,1fr) minmax(150px,.7fr) minmax(200px,1.2fr) auto auto;
+  gap:12px;align-items:center;padding:16px clamp(14px,1.6vw,20px);
+  border-bottom:1px solid var(--hair);
+}
+.field{min-width:0;position:relative}
+.field label{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.field input,.field select{
+  width:100%;height:40px;border-radius:11px;border:1px solid var(--faint);
+  background-color:rgba(255,255,255,.03);color:#fff;padding:0 13px;
+  font-family:var(--sans);font-size:13.5px;font-weight:400;
+  transition:border-color .2s var(--ease),background-color .2s var(--ease);
+}
+.field input::placeholder{color:rgba(255,255,255,.34)}
+.field input:hover,.field select:hover{border-color:rgba(255,255,255,.2)}
+.field input:focus,.field select:focus{outline:none;border-color:rgba(169,243,196,.45);background-color:rgba(255,255,255,.05)}
+.field select{
+  appearance:none;-webkit-appearance:none;cursor:pointer;padding-right:34px;
+  background-image:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1.6 6 6.4l5-4.8' fill='none' stroke='rgba(255,255,255,.55)' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 13px center;
+}
+.field select option{background:#0a0a0a;color:#fff}
+.field.sortm{display:none}
+.count{justify-self:end;white-space:nowrap;font-size:12px;color:var(--dim);font-variant-numeric:tabular-nums;display:flex;align-items:center;gap:12px}
+.count strong{color:#fff;font-weight:500}
+.lg{display:inline-flex;align-items:center;gap:5px}
+
+/* ============ table ============ */
+.table-wrap{position:relative}
+.table-wrap .fade{position:absolute;top:0;right:0;bottom:0;width:56px;pointer-events:none;background:linear-gradient(90deg,rgba(0,0,0,0),rgba(0,0,0,.8));transition:opacity .3s var(--ease)}
+.table-wrap .fade.off{opacity:0}
+.table-scroll{
+  overflow:auto;max-height:74vh;overscroll-behavior:contain;
+  scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.22) transparent;
+}
+.table-scroll::-webkit-scrollbar{width:10px;height:10px}
+.table-scroll::-webkit-scrollbar-thumb{background:rgba(255,255,255,.15);border-radius:99px;border:3px solid #000;background-clip:padding-box}
+table{border-collapse:separate;border-spacing:0;width:100%;min-width:1120px;table-layout:fixed;font-size:13px}
+col.c-model{width:13.5%}col.c-vendor{width:8.5%}col.c-price{width:6.5%}col.c-group{width:11%}col.c-avail{width:158px}
+col.c-note{width:15%}col.c-ratio{width:8%}col.c-cond{width:13.5%}
+thead th{
+  position:sticky;top:0;z-index:3;background:rgba(8,8,8,.95);
+  box-shadow:inset 0 -1px 0 var(--hair);text-align:left;
+  padding:12px 12px;font-weight:500;font-size:11.5px;letter-spacing:.02em;
+  color:rgba(255,255,255,.5);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+thead th:first-child,tbody td:first-child{padding-left:clamp(14px,1.6vw,20px)}
+thead th .u{font-weight:400;color:var(--dim);margin-left:3px;font-size:10.5px}
+thead th.num{text-align:right}
+thead th.sortable{cursor:pointer;user-select:none;-webkit-user-select:none;transition:color .18s var(--ease)}
+thead th.sortable:hover{color:rgba(255,255,255,.85)}
+thead th.sortable:focus-visible{outline:none;color:#fff;box-shadow:inset 0 -2px 0 rgba(169,243,196,.6)}
+thead th.is-sorted{color:#fff}
+thead th.is-sorted::after{content:attr(data-arrow);margin-left:5px;color:var(--mint);font-size:10px}
+tbody td{
+  padding:11px 12px;border-bottom:1px solid rgba(255,255,255,.045);vertical-align:top;
+  color:rgba(255,255,255,.78);line-height:1.5;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+tbody tr{transition:background-color .15s var(--ease)}
+tbody tr:hover{background:rgba(255,255,255,.028)}
+tbody tr:last-child td{border-bottom:0}
+.canon{font-size:13.5px;font-weight:500;color:#fff;overflow:hidden;text-overflow:ellipsis}
+.sku{font-family:var(--mono);font-size:11px;color:rgba(255,255,255,.38);overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+.sku code{font:inherit;color:inherit;background:none;border:0;padding:0}
+td.price{text-align:right;font-variant-numeric:tabular-nums}
+.price .amt{font-family:var(--mono);font-size:12.5px;color:rgba(255,255,255,.92);letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+.price .unit{font-family:var(--mono);font-size:10.5px;color:var(--dim);margin-left:1px}
+.price .na{color:rgba(255,255,255,.24)}
+.price .raw{font-size:12px;color:var(--dim)}
+td.price.lowest .amt{color:var(--mint)}
+td.price.lowest.cny .amt{color:var(--amber)}
+td.price .dot{margin-right:6px}
+td.group .grp{display:inline-block;max-width:100%;vertical-align:top;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:1px 9px;border-radius:999px;background:rgba(188,210,255,.08);color:rgba(225,234,255,.9);font-size:12px;line-height:1.6}
+td.group .grp.unk{background:rgba(255,255,255,.04);color:var(--dim)}
+td.vendor a,td.trunc a{color:rgba(255,255,255,.86);text-decoration:none}
+td.vendor a:hover,td.trunc a:hover{color:var(--mint);text-decoration:underline;text-underline-offset:3px}
+td.trunc{font-size:12px;color:rgba(255,255,255,.55);cursor:pointer}
+td.trunc code{font-family:var(--mono);font-size:11px;color:rgba(255,255,255,.7)}
+tr.open{background:rgba(255,255,255,.035)}
+tr.open td{white-space:normal;overflow:visible;overflow-wrap:anywhere}
+tr.open .canon,tr.open .sku{white-space:normal;overflow-wrap:anywhere}
+tr.open td.group .grp{white-space:normal}
+tr.open td.trunc{color:rgba(255,255,255,.74)}
+td.empty{padding:56px 24px;text-align:center;color:var(--dim);white-space:normal;cursor:default}
+.xhint{display:none}
+/* ============ availability (design mockup) ============ */
+.seg{display:inline-flex;padding:3px;border-radius:11px;background:rgba(255,255,255,.04);border:1px solid var(--faint);height:40px;align-items:center;gap:2px}
+.seg button{appearance:none;border:0;background:none;color:var(--muted);font:inherit;font-size:12.5px;height:32px;min-width:44px;padding:0 10px;border-radius:8px;cursor:pointer;font-variant-numeric:tabular-nums;transition:color .15s var(--ease),background-color .15s var(--ease)}
+.seg button:hover{color:#fff}
+.seg button[aria-pressed=true]{background:rgba(169,243,196,.14);color:var(--mint)}
+.seg .lbl{font-size:11px;color:var(--dim);padding:0 6px 0 8px;white-space:nowrap}
+.chip{display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 12px;border-radius:11px;border:1px solid var(--faint);font-size:12.5px;color:var(--muted);cursor:pointer;white-space:nowrap;user-select:none}
+.chip input{accent-color:#a9f3c4;margin:0}
+.chip:has(input:checked){color:#fff;border-color:rgba(169,243,196,.4)}
+.wctl{display:flex;align-items:center;gap:8px}
+thead th.av{cursor:default}
+thead th.av .sk{cursor:pointer;color:inherit;transition:color .15s var(--ease)}
+thead th.av .sk:hover{color:rgba(255,255,255,.9)}
+thead th.av .sk.on{color:#fff}
+thead th.av .sk.on::after{content:attr(data-arrow);margin-left:3px;color:var(--mint);font-size:10px}
+thead th.av{padding-top:7px;padding-bottom:6px;line-height:1.35}
+thead th.av .h2{display:block;font-size:10.5px;font-weight:400;color:rgba(255,255,255,.38)}
+thead th.av .dotsep{color:rgba(255,255,255,.22);margin:0 3px}
+thead th.av .wtag{font-weight:400;color:var(--dim);font-size:10.5px}
+td.avail{font-variant-numeric:tabular-nums;padding-left:10px;padding-right:8px}
+.hv{display:grid;grid-template-columns:minmax(30px,auto) minmax(0,1fr) auto;column-gap:5px;align-items:center;max-width:100%;white-space:nowrap;font-family:var(--mono);font-size:11px;line-height:17px;color:rgba(255,255,255,.86)}
+.hv .l{font-family:var(--sans);font-size:10px;color:rgba(255,255,255,.36);letter-spacing:.02em}
+.hv .bars{display:flex;gap:1px;height:11px;min-width:0}
+.hv .bars i{flex:1 1 0;min-width:1px;border-radius:1px;background:rgba(255,255,255,.11)}
+.hv .bars i.g{background:#6fd99a}.hv .bars i.y{background:#f0c75e}.hv .bars i.r{background:#ff7b7b}
+.hv .bars i:hover{filter:brightness(1.35);box-shadow:0 0 0 1px rgba(255,255,255,.35)}
+.hv .bars.nos i{background:rgba(255,255,255,.07)}
+.hv .sr{text-align:right;min-width:6ch}
+.hv .sr.g{color:#bff5d2}.hv .sr.y{color:#f7dd96}.hv .sr.r{color:#ffb0b0}.hv .sr.n{color:rgba(255,255,255,.5)}
+.hv .l2{grid-column:1/-1;display:flex;align-items:center;min-width:0;color:rgba(255,255,255,.72)}
+.hv .l2 .l{margin-right:3px}
+.hv .l2 .tt{min-width:5ch;margin-right:7px}
+.hv .mut{color:rgba(255,255,255,.28)}
+.hv.fb .sr,.hv.fb .l2 .v,.hv.fb .bars{opacity:.55}
+.hv.none{display:block;color:rgba(255,255,255,.24)}
+.hstat-sep{margin:14px 0 8px;border-top:1px solid var(--faint)}
+
+
+/* ============ pager ============ */
+.pager{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:12px clamp(14px,1.6vw,20px);border-top:1px solid var(--hair);font-size:12px;color:var(--dim);font-variant-numeric:tabular-nums}
+.pager[hidden]{display:none}
+.pg-info{white-space:nowrap}.pg-info strong{color:#fff;font-weight:500}
+.pg-nums{display:flex;flex-wrap:wrap;align-items:center;gap:3px;margin-left:auto}
+.pg-btn{appearance:none;min-width:30px;height:28px;padding:0 8px;border-radius:8px;border:0;background:none;color:var(--muted);font:inherit;font-size:12px;cursor:pointer;transition:color .15s var(--ease),background-color .15s var(--ease)}
+.pg-btn:hover:not([disabled]){background:rgba(255,255,255,.06);color:#fff}
+.pg-btn:focus-visible{outline:none;box-shadow:0 0 0 2px rgba(169,243,196,.45)}
+.pg-btn[aria-current=page]{background:rgba(169,243,196,.12);color:var(--mint);cursor:default}
+.pg-btn[disabled]{opacity:.3;cursor:default}
+.pg-gap{min-width:16px;text-align:center}
+.pg-ctl{display:flex;align-items:center;gap:6px;white-space:nowrap}
+.pg-ctl select,.pg-ctl input{height:28px;border-radius:8px;border:1px solid var(--faint);background-color:transparent;color:#fff;font:inherit;font-size:12px;padding:0 9px}
+.pg-ctl select{appearance:none;-webkit-appearance:none;padding-right:22px;cursor:pointer;background-image:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='7'%3E%3Cpath d='M1 1.4 5 5.6l4-4.2' fill='none' stroke='rgba(255,255,255,.55)' stroke-width='1.3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 8px center}
+.pg-ctl select option{background:#0a0a0a;color:#fff}
+.pg-ctl input{width:58px;text-align:center}
+.pg-ctl select:focus,.pg-ctl input:focus{outline:none;border-color:rgba(169,243,196,.45)}
+
+.foot{margin-top:18px;font-size:11.5px;color:var(--dim);text-align:center}
+
+/* ============ model filter (v9 design, kept) ============ */
+.mf-btn{
+  width:100%;height:40px;border-radius:11px;border:1px solid var(--faint);background-color:rgba(255,255,255,.03);color:#fff;
+  padding:0 34px 0 13px;font-family:var(--sans);font-size:13.5px;font-weight:400;text-align:left;cursor:pointer;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  background-image:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1.6 6 6.4l5-4.8' fill='none' stroke='rgba(255,255,255,.55)' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 13px center;
+  transition:border-color .2s var(--ease),background-color .2s var(--ease);
+}
+.mf-btn:hover{border-color:rgba(255,255,255,.2)}
+.mf-btn:focus-visible,.mf-btn[aria-expanded="true"]{outline:none;border-color:rgba(169,243,196,.45);background-color:rgba(255,255,255,.05)}
+.mf-btn .fam{color:var(--dim);font-size:11px;letter-spacing:.08em;text-transform:uppercase;margin-right:6px}
+.mf-panel{
+  position:absolute;z-index:60;max-height:min(62vh,480px);overflow:auto;overscroll-behavior:contain;
+  padding:6px;border-radius:16px;border:1px solid rgba(255,255,255,.12);
+  background:rgba(14,14,16,.97);box-shadow:0 18px 50px rgba(0,0,0,.6),0 0 0 1px rgba(0,0,0,.4);
+  font-family:var(--sans);font-size:13.5px;color:#fff;-webkit-overflow-scrolling:touch;
+}
+.mf-panel[hidden]{display:none}
+.mf-item,.mf-head,.mf-pick{
+  font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-align:left;border-radius:10px;
+  display:flex;align-items:center;gap:8px;width:100%;min-height:36px;padding:7px 10px;
+}
+.mf-item:hover,.mf-head:hover,.mf-pick:hover,.mf-item:focus-visible,.mf-head:focus-visible,.mf-pick:focus-visible{background:rgba(255,255,255,.07);outline:none}
+.mf-item[aria-selected="true"],.mf-pick[aria-selected="true"]{color:var(--mint)}
+.mf-item[aria-selected="true"]::after,.mf-pick[aria-selected="true"]::after{content:"✓";margin-left:auto;font-size:12px}
+.mf-fam{border-top:1px solid var(--hair);margin-top:4px;padding-top:4px}
+.mf-row{display:flex;align-items:center;gap:4px}
+.mf-head{flex:1;font-weight:500}
+.mf-head .chev{display:inline-block;width:10px;color:var(--dim);transition:transform .18s var(--ease);font-size:10px}
+.mf-head[aria-expanded="true"] .chev{transform:rotate(90deg)}
+.mf-head .n{color:var(--dim);font-weight:400;font-size:12px;font-variant-numeric:tabular-nums}
+.mf-pick{width:auto;flex:none;min-height:30px;padding:4px 10px;font-size:11.5px;color:var(--muted);border:1px solid rgba(255,255,255,.12);border-radius:999px}
+.mf-pick[aria-selected="true"]{border-color:rgba(169,243,196,.45)}
+.mf-pick[aria-selected="true"]::after{margin-left:4px}
+.mf-models{padding:2px 0 4px 18px}
+.mf-models[hidden]{display:none}
+.mf-models .mf-item{min-height:32px;padding:5px 10px;font-size:13px}
+.mf-models .mf-item .n{color:var(--dim);font-size:11px;font-variant-numeric:tabular-nums;margin-left:auto}
+.mf-models .mf-item[aria-selected="true"] .n{display:none}
+@media(max-width:520px){.mf-item,.mf-head{min-height:42px}.mf-models .mf-item{min-height:40px}}
+
+/* ============ responsive ============ */
+@media(max-width:1080px){
+  .controls{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .wctl{grid-column:1/-1}
+  .controls .search{grid-column:1/-1}
+  .count{justify-self:start;grid-column:1/-1}
+}
+@media(max-width:720px){
+  .top{align-items:flex-start;flex-direction:column;gap:10px}
+  .top h1 .en{display:none}
+  .sub .hint{display:none}
+  .pg-nums{margin-left:0;width:100%}
+}
+/* phones: each row becomes a compact card (no horizontal scrolling) */
+@media(max-width:640px){
+  .controls{grid-template-columns:1fr 1fr;padding:12px}
+  .controls .mfield,.controls .search{grid-column:1/-1}
+  .field.sortm{display:block}
+  .count{flex-wrap:wrap;gap:4px 12px}
+  .table-scroll{max-height:none;overflow:visible}
+  .table-wrap .fade{display:none}
+  table,tbody{display:block;min-width:0;width:100%}
+  colgroup,thead{display:none}
+  tbody tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px 10px;padding:12px 14px;border-bottom:1px solid rgba(255,255,255,.06)}
+  tbody tr:last-child{border-bottom:0}
+  tbody td{display:block;padding:0;border:0;min-width:0}
+  tbody td:first-child{padding-left:0}
+  td.model{grid-column:1/-1}
+  td.vendor{grid-column:1/-1;font-size:12.5px;color:var(--muted);margin-bottom:6px}
+  td.price{text-align:left}
+  td.price::before,td.trunc::before{content:attr(data-label);display:block;font-family:var(--sans);font-size:10.5px;color:var(--dim);letter-spacing:.02em}
+  td.trunc::before{display:inline;margin-right:8px}
+  td.group{grid-column:1/-1;margin-top:6px}
+  td.trunc{grid-column:1/-1;display:none}
+  td.avail{grid-column:1/-1;margin-top:8px;overflow:visible}
+  td.avail.nodata{display:none}tr.open td.avail.nodata{display:block}
+  td.avail::before{content:attr(data-label);display:block;font-family:var(--sans);font-size:10.5px;color:var(--dim);letter-spacing:.02em;margin-bottom:2px}
+  tbody td.avail{padding:0}td.avail .hv{max-width:236px}
+  .wctl{flex-wrap:wrap}.seg{flex:1}.seg button{flex:1}
+  tr.open td.trunc{display:block;margin-top:6px}
+  .xhint{display:block;grid-column:1/-1;font-size:11.5px;color:var(--dim);margin-top:6px;white-space:nowrap}
+  tr.open .xhint{ display:none}
+  td.empty{grid-column:1/-1}
+}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.001ms!important;transition-duration:.001ms!important}}
+</style>
+</head>
+<body>
+<div class="aura" aria-hidden="true"><span class="blob b1"></span><span class="blob b2"></span></div>
+
+<main class="wrap">
+  <header class="top">
+    <div>
+      <h1>模型 API 价格表<span class="en">Price List</span></h1>
+      <p class="sub"><b id="vendorCount">—</b> 个站点 · <b id="modelCount">—</b> 个模型 · <b id="totalRows">—</b> 条报价<span class="hint">，默认按输入价从低到高</span></p>
+    </div>
+    <div class="meta" aria-label="数据更新状态">
+      <span class="upd">更新于 <b id="dataUpdated">—</b></span><span class="sep">·</span><span class="upd">可用性 <b id="healthUpdated">—</b></span><span class="sep">·</span>
+      <button type="button" class="ghost" id="statusBtn" aria-expanded="false" aria-controls="statusDrawer"><span class="st-dot" id="statusDot"></span><span id="vendorStatusSum">供应商状态</span></button>
+      <button type="button" class="ghost" id="infoBtn" aria-expanded="false" aria-controls="infoDrawer">说明</button>
+    </div>
+  </header>
+  <div class="refresh-msg" id="refreshMsg" role="status" aria-live="polite"></div>
+
+  <section class="drawer" id="infoDrawer" hidden aria-label="说明">
+    <ul>
+      <li>价格单位均为<b>每百万 token</b>，币种与各站页面显示一致（$ 或 ¥），不做汇率换算；排序只比较原始数字。</li>
+      <li>同一模型在一个站点的不同分组各占一行：分组价 = 站点基础价 × 分组倍率。</li>
+      <li><span class="dot usd"></span> / <span class="dot cny"></span> 同一规范模型在 $ / ¥ 口径下的最低输入价（Batch 单独比较）；最低不等于最优，请看条件。</li>
+      <li>充值比例记为“实付 : 到账额度”；以供应商实时页面为准。</li>
+      <li><b>可用性</b>：上行是状态条（每格一个时段：24h 每格 1 小时、7d 每格 6 小时、30d 每格 1 天；绿 ≥95%、黄 80–95%、红 &lt;80%、灰 无数据，悬停看时间和可用率）和可用率，下行是首字（首个 token 用时）和吞吐（tokens/秒）。数据来自各站自报（模型广场性能 / 渠道状态）；站点本身不提供时，部分站点用第三方实测（真测 ztest.ai、中转查）补充；口径不同，仅供参考；每小时更新。顶部切换 24h / 7d / 30d；站点没有所选时间窗时显示最接近时间窗的数值（变暗），分组没有数据时用该模型整体数值（变暗）；请求很少时可用率显示为灰色；没有数据显示 —。</li>
+      <li>点击任意一行展开完整的倍率、充值比例与条件说明。每天 04:00（北京时间）自动刷新；需登录的站点标“手动”。</li>
+      <li><b>组合排序</b>：依次点列头（输入/输出/缓存价、可用性、首字、吞吐）可叠加多个排序条件，列头上的 ①②③ 是优先级；再点已选列切换升/降，再点一次取消该条件；“清除排序”恢复默认输入价升序。多个数值条件按加权综合分排：每项先换算成当前筛选结果里的分位（0 = 最好、1 = 最差），权重按优先级减半（①=1、②=0.5、③=0.25…），分越低越靠前——先点首字再点输入价，排在前面的就是又快又便宜的。缺数据的行（—）在涉及该条件时排最后；文字列（模型/供应商/分组等）在数值综合分之后作次序参考。</li>
+    </ul>
+  </section>
+  <section class="drawer" id="statusDrawer" hidden aria-label="供应商刷新状态">
+    <p class="vstat-head" id="vendorStatusHead"></p>
+    <div class="vstat" id="vendorStatusList"></div>
+    <div class="hstat-sep"></div>
+    <p class="vstat-head" id="healthStatusHead">可用性：暂无刷新记录</p>
+    <div class="vstat" id="healthStatusList"></div>
+  </section>
+
+  <section class="panel liquid-glass-strong">
+    <div class="controls">
+      <div class="field mfield">
+        <label for="modelFilter">规范模型组</label>
+        <button type="button" id="modelFilter" class="mf-btn" aria-haspopup="listbox" aria-expanded="false" aria-controls="mfPanel">全部模型</button>
+      </div>
+      <div class="field">
+        <label for="vendorFilter">供应商</label>
+        <select id="vendorFilter"><option value="">全部供应商</option></select>
+      </div>
+      <div class="field sortm">
+        <label for="sortSel">排序</label>
+        <select id="sortSel"></select>
+      </div>
+      <div class="field search">
+        <label for="textSearch">关键词搜索</label>
+        <input id="textSearch" type="search" placeholder="搜索模型、供应商、分组…" autocomplete="off" spellcheck="false">
+      </div>
+      <div class="wctl">
+        <div class="seg" role="group" aria-label="可用性时间窗"><span class="lbl">可用性</span><button type="button" data-w="24h" aria-pressed="true">24h</button><button type="button" data-w="7d" aria-pressed="false">7d</button><button type="button" data-w="30d" aria-pressed="false">30d</button></div>
+        <label class="chip" title="隐藏当前时间窗可用率低于 80% 的报价（没有可用性数据的行保留）"><input type="checkbox" id="hideLow"> 隐藏 &lt;80%</label>
+      </div>
+      <div class="count"><button type="button" class="ghost" id="sortClear" hidden>清除排序</button><span id="resultCount" role="status" aria-live="polite">载入中…</span><span class="lg" title="同一规范模型的最低输入价"><span class="dot usd"></span>$ 最低</span><span class="lg" title="同一规范模型的最低输入价"><span class="dot cny"></span>¥ 最低</span></div>
+    </div>
+    <div class="table-wrap">
+      <div class="table-scroll" id="tableScroll">
+        <table>
+          <colgroup id="cols"></colgroup>
+          <thead><tr id="headRow"></tr></thead>
+          <tbody id="bodyRows"></tbody>
+        </table>
+      </div>
+      <div class="fade" id="tableFade" aria-hidden="true"></div>
+    </div>
+    <nav class="pager" id="pager" aria-label="表格分页" hidden>
+      <span class="pg-info" id="pageInfo" role="status" aria-live="polite"></span>
+      <label class="pg-ctl">每页 <select id="pageSize" aria-label="每页条数"><option value="50">50</option><option value="100" selected>100</option><option value="200">200</option><option value="500">500</option></select> 条</label>
+      <span class="pg-nums" id="pageNums"></span>
+      <label class="pg-ctl">跳至 <input id="pageJump" type="number" min="1" inputmode="numeric" aria-label="跳转到页码"> 页</label>
+    </nav>
+  </section>
+
+  <p class="foot">每天 04:00（北京时间）自动刷新 · 价格以各站页面为准</p>
+</main>
+
+<script>
+(async()=>{
+  const status=document.getElementById('resultCount');
+  try{
+  let health={d:{},grid:null,nogroup:[]}; // filled by the lazy per-window health fetch after the first render
+  // 2026-12-16 on-demand shards: first paint = index.json + 'top' shard (cheapest rows); model/family/
+  // vendor/search loads only the canonical-model shards it needs. Legacy data.json kept as fallback.
+  const vendorMeta=new Map(),canonByKey=new Map();
+let INDEX_DATE='';
+const decodeTuples=segments=>segments.flatMap(seg=>seg.map(t=>{
+const [sku,group,cond,ratio,rawPrices,priceClass,vendor,canonKey,lowest01]=t;
+const meta=vendorMeta.get(vendor)||[vendor,'','未找到公开比例',''];
+const canon=canonByKey.get(canonKey)||{label:canonKey,family:''};
+const sym=priceClass==='CNY'?'¥':'$';
+const priceStr=raw=>raw===''||raw==null?'不可用（页面未显示）':sym+raw+'/1M tokens';
+const note=ratio&&ratio.charCodeAt(0)===1?ratio.slice(1):(meta[3]?meta[3]+'（'+ratio+'）':ratio);
+const values=[canon.family,sku,meta[0],group,cond,priceStr(rawPrices[0]),priceStr(rawPrices[1]),priceStr(rawPrices[2]),
+''+note,meta[1],meta[2]];
+return {values,rawPrices,priceUnit:priceClass==='CNY'?'CNY / per 1M tokens':'USD / per 1M tokens',
+priceClass,vendor,canon:canon.label,canonKey,lowest:lowest01===1};
+}));
+const decodeChunks=chunks=>chunks.flatMap(c=>{const d=c.d,g=i=>i<0?null:d[i];
+return c.r.map(r=>({values:r.slice(0,11).map(g),rawPrices:r.slice(11,14).map(g),priceUnit:g(r[14]),priceClass:g(r[15]),vendor:g(r[16]),canon:g(r[17]),canonKey:g(r[18]),lowest:r[19]===1}))});
+ let INDEX=null,headers,rows;
+  const loadedShards=new Set(),rowKeys=new Set();
+  const rowKey=r=>r.vendor+'|'+r.values[1]+'|'+r.values[3]+'|'+r.values[4]+'|'+r.rawPrices[0];
+  try{
+    const ir=await fetch('./data/index.json',{cache:'no-store'});
+    if(!ir.ok)throw new Error('no index');
+    INDEX=await ir.json();
+    headers=INDEX.headers;
+    for(const v of INDEX.vendors)if(v.meta)vendorMeta.set(v.id,v.meta);
+for(const c of INDEX.canons)canonByKey.set(c.key,c);
+INDEX_DATE=(INDEX.generated_at_local||'').slice(0,10);
+    const tr=await fetch('./data/shard-top.json?g='+INDEX.gen,{cache:'no-cache'});
+    if(!tr.ok)throw new Error('no top shard');
+    rows=decodeTuples((await tr.json()).tupleSegments||[]);
+    loadedShards.add('top');rows.forEach(r=>rowKeys.add(rowKey(r)));
+    const u=document.getElementById('dataUpdated'),g=INDEX.generated_at_local||'';
+    const m=/^\d{4}-(\d{2}-\d{2}) (\d{2}:\d{2})/.exec(g);u.textContent=m?m[1]+' '+m[2]:(g||'—');u.title=g;
+  }catch(e){
+    INDEX=null;
+    const response=await fetch('./data/shard-top.json',{cache:'no-store'});
+    if(!response.ok)throw new Error('HTTP '+response.status);
+    const data=await response.json();
+    headers=data.headers;
+    rows=data.v===3&&Array.isArray(data.tupleSegments)?decodeTuples(data.tupleSegments):(data.v===2&&Array.isArray(data.chunks))?decodeChunks(data.chunks):data.records;
+    const u=document.getElementById('dataUpdated'),g=data.generated_at_local||'';
+    const m=/^\d{4}-(\d{2}-\d{2}) (\d{2}:\d{2})/.exec(g);u.textContent=m?m[1]+' '+m[2]:(g||'静态快照');u.title=g||'2026-11-27 静态快照';
+  }
+  if(!Array.isArray(headers)||!headers.length||!Array.isArray(rows))throw new Error('Invalid data shape');
+  if(rows.some(r=>!r||!Array.isArray(r.values)||r.values.length!==headers.length||!Array.isArray(r.rawPrices)||r.rawPrices.length!==3||typeof r.lowest!=='boolean'))throw new Error('Invalid record shape');
+  const P0=headers.indexOf('输入价格'),GI=headers.indexOf('分组'),CI=headers.indexOf('条件/档位');
+  if(P0<0||GI<0)throw new Error('Missing columns');
+  const PRICE=[P0,P0+1,P0+2];
+  const SKU=1,VI=2,FAM=0;
+  const pickCol=name=>headers.findIndex(h=>h.startsWith(name));
+  const NOTE=pickCol('倍率/组信息'),RATIO=pickCol('充值比例');
+  // display order: 模型, 供应商/站点, 输入, 输出, 缓存读取, 分组, 倍率/组信息, 充值比例, 条件/档位 (系列/来源 hidden)
+  const AV=-10; // virtual column: 可用性 (v19)
+  const COLS=[SKU,VI,P0,P0+1,P0+2,GI,AV,NOTE,RATIO,CI].filter(j=>j>=0||j===AV);
+  // ---- availability: join key, window toggle (24h default, remembered, ?w=), nearest-window fallback (dimmed), formatting ----
+  let win=(new URLSearchParams(location.search).get('w'))||localStorage.getItem('hWin')||'24h';if(!['24h','7d','30d'].includes(win))win='24h';
+  const FALLBACK={'24h':['24h','?','90m','7d'],'7d':['7d','24h','?','30d'],'30d':['30d','7d']};
+  // join key = vendor|sku|group key (same rule as the Worker's health/conf.js gkey): 条件/档位 before 「；」, minus 「（0.28×）」 / 「 分组」
+  const gkeyOf=c=>String(c||'').split(/；|; /)[0].trim().replace(/（[0-9.]+×）$/,'').replace(/ 分组$/,'');
+  let HK=null; // built lazily once health.json lands (51k join keys are dead weight on first paint)
+  const buildHK=()=>{HK=rows.map(r=>{const v=r.vendor||'',sku=String(r.values[SKU]).replace(/`/g,''),g=CI>=0?gkeyOf(r.values[CI]):'';return [v+'|'+sku+'|'+g,v+'|*|'+g,'z:'+v+'|'+sku+'|'+g,v+'|'+sku+'|*','z:'+v+'|'+sku+'|*',v,r.canonKey?v+'|@'+r.canonKey+'|*':'']})}; // z: = third-party monitor; @canon = same canonical model under a variant SKU, last resort
+  const hcache=new Map();
+  function hpick(i){
+    if(!HK)return null;
+    if(hcache.has(i))return hcache.get(i);
+    const k=HK[i],D=health.d||{};let res=null;
+    for(const w of FALLBACK[win]){const m=D[w];if(!m)continue;const e=m[k[0]]||m[k[1]]||m[k[2]]||m[k[3]]||m[k[4]]||m[k[6]];
+      if(e&&(e[0]!=null||e[1]!=null)){const model=(e[3]&1)&&!(health.nogroup||[]).includes(k[5]);res={w,v:e,exact:w===win&&!(e[3]&4)&&!model};break}}
+    hcache.set(i,res);return res}
+  function hcls(sr){return sr==null?'n':sr>=95?'g':sr>=80?'y':'r'}
+  const hlow=p=>!!(p.v[3]&2);
+  const fmtSr=sr=>sr==null?null:(sr>=99.995?'100':sr.toFixed(2))+'%';
+  const fmtTt=ms=>ms==null?null:(ms<100000?(ms/1000).toFixed(1):Math.round(ms/1000))+'s';
+  const TPS_MAX=1000; // site-reported avg_tps above this is treated as bogus (seen: 38,039 t/s)
+  const fmtTp=t=>t==null||t>TPS_MAX?null:(t<100?t.toFixed(1):Math.round(t))+'t/s';
+  // status strip: 24h = 24 × 1h, 7d = 28 × 6h, 30d = 30 × 1d (MoonUp 90m: its own 5-min cells); no series → grey bars, same width, no tooltip
+  const GRID0={'24h':{n:24,s:3600},'7d':{n:28,s:21600},'30d':{n:30,s:86400},'90m':{n:18,s:300},'?':{n:24,s:3600}};
+  const p2=n=>String(n).padStart(2,'0');
+  const fmtT=(t,d)=>{const x=new Date(t*1000);return (d?p2(x.getMonth()+1)+'-'+p2(x.getDate())+' ':'')+p2(x.getHours())+':'+p2(x.getMinutes())};
+  function strip(p){const g=(health.grid||GRID0)[p.w]||GRID0[p.w]||GRID0['24h'],ser=p.v[5],e=p.v[4],n=ser?ser.length:g.n,s=g.s,b=document.createElement('span');b.className='bars'+(ser?'':' nos');
+    for(let k=0;k<n;k++){const x=ser?ser[k]:null,el=document.createElement('i');if(x!=null)el.className=hcls(x);
+      if(ser&&e){const t0=e-(n-k)*s,t1=t0+s;el.title=fmtT(t0,true)+'–'+fmtT(t1,s>=21600&&new Date(t0*1000).getDate()!==new Date(t1*1000).getDate())+' · '+(x==null?'无数据':x.toFixed(2)+'%')}
+      b.appendChild(el)}
+    return b}
+  function hmetric(i,k){const p=hpick(i);if(!p)return null;const v=p.v;if(k==='av')return v[0]==null||hlow(p)?null:v[0];if(k==='tt')return v[1];return v[2]!=null&&v[2]>TPS_MAX?null:v[2]}
+  function healthCell(td,i){
+    td.dataset.label='可用性 · '+win;
+    const p=hpick(i),box=document.createElement('div');box.className='hv';
+    if(!p){td.classList.add('nodata');box.classList.add('none');box.textContent='—';td.appendChild(box);return}
+    const v=p.v,low=hlow(p),c=low?'n':hcls(v[0]);
+    if(!p.exact)box.classList.add('fb');
+    const mk=(par,cls,txt)=>{const s=document.createElement('span');s.className=cls;s.textContent=txt;par.appendChild(s);return s};
+    // line 1: 状态 [strip] 99.88%   ·   line 2: 首字 20.2s  吞吐 42.5t/s   (no tags, no notes — user 2026-11-29)
+    mk(box,'l','状态');box.appendChild(strip(p));const sr=fmtSr(v[0]);mk(box,sr?'sr '+c:'sr mut',sr||'—');
+    const l2=document.createElement('span');l2.className='l2';box.appendChild(l2);
+    const tt=fmtTt(v[1]),tp=fmtTp(v[2]);
+    mk(l2,'l','首字');mk(l2,'v tt'+(tt?'':' mut'),tt||'—');mk(l2,'l','吞吐');mk(l2,'v tp'+(tp?'':' mut'),tp||'—');
+    td.appendChild(box);
+  }
+  let priceClass,records,rawPrices,priceUnits,lowest,rowGroups,rowVendors,nums;
+  const rebuildDerived=()=>{
+    priceClass=rows.map(r=>r.priceClass||null);
+    records=rows.map(r=>r.values);rawPrices=rows.map(r=>r.rawPrices);priceUnits=rows.map(r=>r.priceUnit);lowest=rows.map(r=>r.lowest);
+    rowGroups=rows.map((row,i)=>{const r=records[i];if(row.canon&&row.canonKey)return {id:row.canonKey,label:row.canon,family:r[FAM]};const identity=identityForRow(r);return {id:modelKey(identity),label:modelLabel(identity),family:r[FAM]}});
+    rowVendors=records.map(r=>vendorOf(r[VI]));
+    rowVendors.forEach(v=>{v.label=vendorLabel.get(v.id)||v.name});
+    nums=rawPrices.map(p=>p.map(sortableNumber));
+    hay=null;HK=healthLoaded?null:HK;if(healthLoaded)buildHK();hcache.clear();
+  };
+  const modelFilter=document.getElementById('modelFilter'),vendorFilter=document.getElementById('vendorFilter'),search=document.getElementById('textSearch');
+  const head=document.getElementById('headRow'),body=document.getElementById('bodyRows');
+  const escText=s=>document.createTextNode(s);
+  const cleanModel=s=>String(s).replace(/^`|`$/g,'').normalize('NFKC').trim();
+  const plain=s=>String(s==null?'':s).replace(/\[([^\]]+)\]\((https?:\/\/[^)]+)\)/g,'$1').replace(/`/g,'').trim();
+  function identityForRow(r){
+    const raw=cleanModel(r[SKU]);
+    if(r[VI].startsWith('[OpenRouter]')&&raw.includes('/'))return raw.split('/').slice(1).join('/');
+    return raw;
+  }
+  function modelKey(raw){let s=cleanModel(raw).toLocaleLowerCase('en-US');s=s.replace(/^kiro[-_\s]*(?=claude[-_\s])/,'');return s.replace(/[^a-z0-9]/g,'')}
+  function modelLabel(raw){
+    let s=cleanModel(raw).toLocaleLowerCase('en-US').replace(/^kiro[-_\s]*(?=claude[-_\s])/,'').replace(/_/g,'-');
+    s=s.replace(/^qwen(?=\d)/,'qwen-').replace(/(\d+)[.-](\d+)(?=[.-]|$)/g,'$1~$2');
+    s=s.replace(/^claude[-_]?/,'Claude ').replace(/^glm[-_]?/,'GLM ').replace(/^gpt[-_]?/,'GPT ').replace(/^deepseek[-_]?/,'DeepSeek ').replace(/^qwen[-_]?/,'Qwen ');
+    s=s.replace(/[.-]+/g,' ').replace(/~/g,'.');
+    const special={claude:'Claude',glm:'GLM',gpt:'GPT',deepseek:'DeepSeek',qwen:'Qwen',openai:'OpenAI',flashx:'FlashX',api:'API'};
+    return s.split(/\s+/).filter(Boolean).map(w=>special[w]||w.charAt(0).toUpperCase()+w.slice(1)).join(' ');
+  }
+  // v8: canonical model name computed by the Worker (row.canon / row.canonKey); old client-side label only as a fallback
+  const modelGroups=new Map();
+  if(INDEX)for(const c of INDEX.canons)modelGroups.set(c.key,{id:c.key,label:c.label,family:c.family});
+  else rows.forEach((row,i)=>{const r=row.values;const g=(row.canon&&row.canonKey)?{id:row.canonKey,label:row.canon,family:r[FAM]}:{id:modelKey(identityForRow(r)),label:modelLabel(identityForRow(r)),family:r[FAM]};if(!modelGroups.has(g.id))modelGroups.set(g.id,g)});
+  // vendors: one option per site host, so "91Token" and "91token.com" (same host) merge
+  const looksLikeHost=t=>/^[a-z0-9.-]+\.[a-z]{2,}$/i.test(t);
+  function vendorOf(cell){
+    const m=/\[([^\]]+)\]\((https?:\/\/[^)]+)\)/.exec(cell);
+    const name=m?m[1].trim():plain(cell);
+    let host='';
+    if(m){try{host=new URL(m[2]).hostname.toLowerCase().replace(/^www\./,'')}catch(e){}}
+    return {id:host||name.toLowerCase(),name};
+  }
+  const vendorLabel=new Map();
+  if(INDEX)for(const v of INDEX.vendors)if(!vendorLabel.has(v.host))vendorLabel.set(v.host,v.name);
+  else{
+    const vendorNames=new Map();
+    rows.forEach(row=>{const v=vendorOf(row.values[VI]);if(!vendorNames.has(v.id))vendorNames.set(v.id,new Map());const c=vendorNames.get(v.id);c.set(v.name,(c.get(v.name)||0)+1)});
+    for(const [id,counts] of vendorNames){
+      const names=[...counts.entries()].sort((a,b)=>(looksLikeHost(a[0])-looksLikeHost(b[0]))||b[1]-a[1]);
+      vendorLabel.set(id,names[0][0]);
+    }
+  }
+  function appendFormatted(el,text){
+    const pattern=/`([^`]+)`|\[([^\]]+)\]\((https?:\/\/[^)]+)\)/g;let last=0,m;
+    while((m=pattern.exec(text))){if(m.index>last)el.appendChild(escText(text.slice(last,m.index)));
+      if(m[1]!==undefined){const c=document.createElement('code');c.textContent=m[1];el.appendChild(c)}
+      else {const a=document.createElement('a');a.textContent=m[2];a.href=m[3];a.target='_blank';a.rel='noopener noreferrer';el.appendChild(a)}
+      last=pattern.lastIndex;
+    }
+    if(last<text.length)el.appendChild(escText(text.slice(last)));
+  }
+  const cellClass=j=>j===AV?'avail':j===SKU?'model':j===VI?'vendor':j===GI?'group':PRICE.includes(j)?'price':(j===NOTE||j===RATIO||j===CI)?'trunc':'';
+  // v14: short column labels; the price unit lives once in the header
+  const LABEL=new Map([[SKU,'模型'],[VI,'供应商'],[P0,'输入'],[P0+1,'输出'],[P0+2,'缓存读取'],[GI,'分组'],[NOTE,'倍率 / 组信息'],[RATIO,'充值比例'],[CI,'条件 / 档位']]);
+  const UNIT_STD='/1M tokens';
+  const COLCLS=new Map([[AV,'c-avail'],[SKU,'c-model'],[VI,'c-vendor'],[P0,'c-price'],[P0+1,'c-price'],[P0+2,'c-price'],[GI,'c-group'],[NOTE,'c-note'],[RATIO,'c-ratio'],[CI,'c-cond']]);
+  function priceCell(td,raw){
+    const v=String(raw==null?'':raw).trim();
+    if(!v||/^(?:未知|暂无|—|-|\/|n\/?a)$/i.test(v)){const s=document.createElement('span');s.className='na';s.textContent=v||'—';td.appendChild(s);return}
+    if(!/^\s*[¥$￥€£]?\s*[\d.]/.test(v)){const s=document.createElement('span');s.className='raw';s.textContent=v;td.appendChild(s);return}
+    const slash=v.indexOf('/');
+    const amtTxt=slash>0?v.slice(0,slash):v;
+    const unitTxt=slash>0?v.slice(slash):'';
+    const amt=document.createElement('span');amt.className='amt';amt.textContent=amtTxt;
+    td.appendChild(amt);
+    if(unitTxt&&unitTxt.replace(/\s+/g,' ').trim()!==UNIT_STD){const u=document.createElement('span');u.className='unit';u.textContent=unitTxt;td.appendChild(u)}
+  }
+  // sort state: ordered keys [{col,dir}]; default 输入价格 ascending.
+  // Click a column to add it as the next key (first click replaces the untouched default),
+  // click again to flip direction, click a third time to drop the key. Multi numeric keys
+  // combine as a weighted percentile score (see sortList); single key = legacy behaviour.
+  const DEFAULT_SORT=()=>[{col:P0,dir:1}];
+  let sortKeys=DEFAULT_SORT(),sortPristine=true;
+  const defaultDir=col=>col==='av'||col==='tp'?-1:1;
+  function clickSort(col){
+    const at=sortKeys.findIndex(k=>k.col===col);
+    if(at<0){
+      if(sortPristine)sortKeys=[{col,dir:defaultDir(col)}];
+      else sortKeys.push({col,dir:defaultDir(col)});
+    }else if(sortKeys[at].dir===defaultDir(col)){
+      sortKeys[at]={col,dir:-defaultDir(col)};
+    }else{
+      sortKeys.splice(at,1);
+      if(!sortKeys.length)sortKeys=DEFAULT_SORT();
+    }
+    sortPristine=false;
+    render();
+  }
+  document.getElementById('sortClear').addEventListener('click',()=>{sortKeys=DEFAULT_SORT();sortPristine=true;render()});
+  COLS.forEach(j=>{
+    if(j===AV){const th=document.createElement('th');th.className='av';th.dataset.col='av';
+      const sep=par=>{const s=document.createElement('span');s.className='dotsep';s.textContent='·';par.appendChild(s)};
+      const sk=(par,k,t,tip)=>{const s=document.createElement('span');s.className='sk';s.dataset.k=k;s.textContent=t;s.tabIndex=0;s.setAttribute('role','button');s.title='按'+tip+'排序；可叠加多个条件，再点切换升/降，再点取消';
+        const act=()=>clickSort(k);s.addEventListener('click',act);s.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();act()}});par.appendChild(s)};
+      sk(th,'av','可用性','可用率');sep(th);const w=document.createElement('span');w.className='wtag';w.id='avWin';w.textContent=win;th.appendChild(w);
+      const h2=document.createElement('span');h2.className='h2';sk(h2,'tt','首字','首字');sep(h2);sk(h2,'tp','吞吐','吞吐');th.appendChild(h2);
+      head.appendChild(th);const col=document.createElement('col');col.className='c-avail';document.getElementById('cols').appendChild(col);return}
+    const th=document.createElement('th');
+    th.textContent=LABEL.get(j)||headers[j];
+    if(PRICE.includes(j)){const u=document.createElement('span');u.className='u';u.textContent='/1M';th.appendChild(u)}
+    th.className='sortable'+(PRICE.includes(j)?' num':'');th.tabIndex=0;th.dataset.col=String(j);th.setAttribute('role','button');
+    th.title='点击按此栏排序，可叠加多个条件；再点切换升/降，再点取消';
+    const act=()=>clickSort(j);
+    th.addEventListener('click',act);
+    th.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();act()}});
+    head.appendChild(th);
+    const col=document.createElement('col');col.className=COLCLS.get(j)||'';document.getElementById('cols').appendChild(col);
+  });
+  const byFamily=new Map();for(const g of modelGroups.values()){if(!byFamily.has(g.family))byFamily.set(g.family,[]);byFamily.get(g.family).push(g)}
+  // v9: collapsible family dropdown (custom panel; portalled to <body> because the glass panel clips overflow)
+  const FAM_ORDER=['Claude','GPT','Gemini','GLM','Grok','Kimi','Qwen','DeepSeek'];
+  const famRank=f=>{const k=FAM_ORDER.indexOf(f);return k<0?99:k};
+  const rowsPerGroup=new Map();if(INDEX)for(const c of INDEX.canons)rowsPerGroup.set(c.key,c.rows);else rows.forEach(r=>{if(r.canonKey)rowsPerGroup.set(r.canonKey,(rowsPerGroup.get(r.canonKey)||0)+1)});
+  let sel={type:'all',value:''};
+  const mfPanel=document.createElement('div');mfPanel.className='mf-panel';mfPanel.id='mfPanel';mfPanel.setAttribute('role','listbox');mfPanel.setAttribute('aria-label','规范模型组');mfPanel.hidden=true;
+  const mkBtn=(cls,text,type,value)=>{const b=document.createElement('button');b.type='button';b.className=cls;b.setAttribute('role','option');b.dataset.type=type;b.dataset.value=value;if(text!=null)b.textContent=text;return b};
+  mfPanel.appendChild(mkBtn('mf-item','全部模型','all',''));
+  for(const [family,groups] of [...byFamily.entries()].sort((a,b)=>famRank(a[0])-famRank(b[0])||a[0].localeCompare(b[0],'en'))){
+    groups.sort((a,b)=>a.label.localeCompare(b.label,'en',{numeric:true,sensitivity:'base'}));
+    const box=document.createElement('div');box.className='mf-fam';
+    const row=document.createElement('div');row.className='mf-row';
+    const head=document.createElement('button');head.type='button';head.className='mf-head';head.setAttribute('aria-expanded','false');
+    head.innerHTML='<span class="chev">▶</span><span></span><span class="n"></span>';head.children[1].textContent=family;head.children[2].textContent=groups.length+' 个模型';
+    const pick=mkBtn('mf-pick','全部 '+family,'family',family);pick.title='筛选 '+family+' 系列的全部模型';
+    const list=document.createElement('div');list.className='mf-models';list.hidden=true;
+    head.addEventListener('click',()=>{const open=list.hidden;list.hidden=!open;head.setAttribute('aria-expanded',String(open))});
+    groups.forEach(g=>{const b=mkBtn('mf-item',null,'model',g.id);b.dataset.family=family;const t=document.createElement('span');t.textContent=g.label;const n=document.createElement('span');n.className='n';n.textContent=rowsPerGroup.get(g.id)||0;b.append(t,n);list.appendChild(b)});
+    row.append(head,pick);box.append(row,list);mfPanel.appendChild(box);
+  }
+  document.body.appendChild(mfPanel);
+  const syncSel=()=>{
+    mfPanel.querySelectorAll('[role=option]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.type===sel.type&&b.dataset.value===sel.value)));
+    modelFilter.textContent='';
+    if(sel.type==='all')modelFilter.textContent='全部模型';
+    else if(sel.type==='family')modelFilter.textContent=sel.value+' · 全部 '+(byFamily.get(sel.value)||[]).length+' 个模型';
+    else{const g=modelGroups.get(sel.value);const f=document.createElement('span');f.className='fam';f.textContent=g.family;modelFilter.append(f,g.label)}
+  };
+  const place=()=>{const r=modelFilter.getBoundingClientRect();const w=Math.max(r.width,Math.min(340,window.innerWidth-16));let left=r.left+window.scrollX;left=Math.min(left,window.scrollX+window.innerWidth-w-8);mfPanel.style.width=w+'px';mfPanel.style.left=Math.max(8,left)+'px';mfPanel.style.top=(r.bottom+window.scrollY+6)+'px'};
+  const opts=()=>[...mfPanel.querySelectorAll('button')].filter(b=>b.offsetParent!==null);
+  const openMf=()=>{if(sel.type==='model'){const b=mfPanel.querySelector('[data-type=model][data-value="'+CSS.escape(sel.value)+'"]');const list=b.parentElement;list.hidden=false;list.previousElementSibling.firstChild.setAttribute('aria-expanded','true')}mfPanel.hidden=false;modelFilter.setAttribute('aria-expanded','true');place();const cur=mfPanel.querySelector('[aria-selected=true]')||opts()[0];cur.focus({preventScroll:true});cur.scrollIntoView({block:'nearest'})};
+  const closeMf=(refocus)=>{if(mfPanel.hidden)return;mfPanel.hidden=true;modelFilter.setAttribute('aria-expanded','false');if(refocus)modelFilter.focus()};
+  modelFilter.addEventListener('click',()=>mfPanel.hidden?openMf():closeMf(false));
+  modelFilter.addEventListener('keydown',e=>{if(e.key==='ArrowDown'&&mfPanel.hidden){e.preventDefault();openMf()}});
+  mfPanel.addEventListener('click',e=>{const b=e.target.closest('[role=option]');if(!b)return;sel={type:b.dataset.type,value:b.dataset.value};syncSel();closeMf(true);renderSoon()});
+  mfPanel.addEventListener('keydown',e=>{
+    if(e.key==='Escape'){e.preventDefault();closeMf(true);return}
+    const o=opts(),k=o.indexOf(document.activeElement);
+    if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();const n=o[(k+(e.key==='ArrowDown'?1:-1)+o.length)%o.length];n&&n.focus()}
+    else if(e.key==='Home'||e.key==='End'){e.preventDefault();(e.key==='Home'?o[0]:o[o.length-1]).focus()}
+    else if((e.key==='ArrowRight'||e.key==='ArrowLeft')&&document.activeElement.classList.contains('mf-head')){e.preventDefault();const h=document.activeElement,l=h.parentElement.nextElementSibling;if((e.key==='ArrowRight')===l.hidden)h.click()}
+    else if(e.key==='Tab'){closeMf(false)}
+  });
+  document.addEventListener('pointerdown',e=>{if(!mfPanel.hidden&&!mfPanel.contains(e.target)&&!modelFilter.contains(e.target))closeMf(false)});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!mfPanel.hidden)closeMf(true)});
+  window.addEventListener('resize',()=>{if(!mfPanel.hidden)place()});
+  syncSel();
+  [...vendorLabel.entries()].sort((a,b)=>a[1].localeCompare(b[1],'zh-CN',{sensitivity:'base'})).forEach(([id,label])=>{const o=document.createElement('option');o.value=id;o.textContent=label;vendorFilter.appendChild(o)});
+  document.getElementById('totalRows').textContent=(INDEX?INDEX.totalRows:rows.length).toLocaleString('zh-CN');
+  document.getElementById('modelCount').textContent=modelGroups.size.toLocaleString('zh-CN');
+  document.getElementById('vendorCount').textContent=(INDEX?INDEX.vendorCount:vendorLabel.size).toLocaleString('zh-CN');
+  function sortableNumber(raw){
+    const s=String(raw).trim();
+    if(!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(s))return null;
+    const n=Number(s);return Number.isFinite(n)?n:null;
+  }
+  // v13: per-row caches (search haystack, numeric prices) built once; filtering/sorting run on the full dataset, only the current page is rendered
+  let hay=null,healthLoaded=false; // hay built on first search, not on load
+  rebuildDerived();
+  const buildHay=()=>{hay=records.map((r,i)=>(rowGroups[i].label+' '+rowVendors[i].label+' '+r.join(' ')+' '+priceUnits[i]+' '+rawPrices[i].join(' ')).toLocaleLowerCase('zh-CN'))};
+  const collator=new Intl.Collator('zh-CN',{numeric:true,sensitivity:'base'});
+  function sortText(x,j){
+    if(j===SKU)return x.g.label+' '+cleanModel(x.r[SKU]);
+    if(j===VI)return rowVendors[x.i].label;
+    return plain(x.r[j]);
+  }
+  const isNumKey=col=>typeof col==='string'||PRICE.includes(col);
+  const numVal=(x,col)=>typeof col==='string'?hmetric(x.i,col):nums[x.i][PRICE.indexOf(col)];
+  // Sort the filtered list in place.
+  // Single key: legacy behaviour exactly (health exact-window first, missing last).
+  // Multiple numeric keys: weighted percentile score — each key becomes its percentile
+  // within this filtered set (0 = best in the chosen direction, 1 = worst; ties share
+  // the best rank), weights halve by priority (1, 0.5, 0.25, …), lower score first.
+  // Rows missing any numeric key go after all complete rows (fewer missing first).
+  // Text keys apply after the numeric score as tiebreakers, in priority order.
+  function sortList(list){
+    if(sortKeys.length===1){
+      const {col:sortCol,dir:sortDir}=sortKeys[0],pi=PRICE.indexOf(sortCol);
+      if(typeof sortCol==='string'){
+        list.forEach(x=>{const p=hpick(x.i);x.hv=hmetric(x.i,sortCol);x.hx=p&&p.exact?0:1});
+        list.sort((a,b)=>{if(a.hv==null&&b.hv==null)return a.i-b.i;if(a.hv==null)return 1;if(b.hv==null)return -1;return (a.hx-b.hx)||((a.hv-b.hv)*sortDir)||a.i-b.i});
+      }else if(pi>=0){
+        list.sort((a,b)=>{const av=nums[a.i][pi],bv=nums[b.i][pi];if(av===null&&bv===null)return a.i-b.i;if(av===null)return 1;if(bv===null)return -1;return (av-bv)*sortDir||a.i-b.i});
+      }else{
+        list.forEach(x=>{x.k=sortText(x,sortCol)});
+        list.sort((a,b)=>{const ae=!a.k,be=!b.k;if(ae&&be)return a.i-b.i;if(ae)return 1;if(be)return -1;return collator.compare(a.k,b.k)*sortDir||a.i-b.i});
+      }
+      return;
+    }
+    const numKeys=sortKeys.map((k,pri)=>({...k,pri})).filter(k=>isNumKey(k.col));
+    const textKeys=sortKeys.filter(k=>!isNumKey(k.col));
+    // percentile tables: sorted copy of present values per numeric key
+    const tables=numKeys.map(({col})=>{
+      const vals=[];
+      for(const x of list){const v=numVal(x,col);if(v!=null)vals.push(v)}
+      vals.sort((a,b)=>a-b);
+      return vals;
+    });
+    const bound=(vals,v,upper)=>{let lo=0,hi=vals.length;while(lo<hi){const mid=(lo+hi)>>1;if(upper?vals[mid]<=v:vals[mid]<v)lo=mid+1;else hi=mid}return lo};
+    for(const x of list){
+      let score=0,missing=0;
+      numKeys.forEach(({col,dir,pri},ki)=>{
+        const v=numVal(x,col);
+        if(v==null){missing++;return}
+        const vals=tables[ki],n=vals.length;
+        // share of rows strictly better than v (ties share the best rank)
+        const better=n<=1?0:(dir>0?bound(vals,v,false):n-bound(vals,v,true))/(n-1);
+        score+=Math.pow(0.5,pri)*Math.min(1,better);
+      });
+      x.score=score;x.missing=missing;
+      const p=hpick(x.i);x.hx=p&&p.exact?0:1;
+      x.tk=textKeys.map(k=>sortText(x,k.col));
+    }
+    list.sort((a,b)=>{
+      if((a.missing===0)!==(b.missing===0))return a.missing===0?-1:1;
+      if(a.missing!==b.missing)return a.missing-b.missing;
+      if(a.score!==b.score)return a.score-b.score;
+      for(let t=0;t<textKeys.length;t++){
+        const ae=!a.tk[t],be=!b.tk[t];
+        if(ae&&be)continue;if(ae)return 1;if(be)return -1;
+        const c=collator.compare(a.tk[t],b.tk[t])*textKeys[t].dir;
+        if(c)return c;
+      }
+      return (a.hx-b.hx)||a.i-b.i;
+    });
+  }
+  // 2026-12-16: load only the shards the current selection/search needs, then render
+  let loadSeq=0;
+  async function ensureLoaded(){
+    if(!INDEX)return;
+    const need=new Set();
+    const shardOfKey=k=>{const c=INDEX.canons.find(c=>c.key===k);if(c)need.add(c.shard)};
+    if(sel.type==='model')shardOfKey(sel.value);
+    else if(sel.type==='family')for(const c of INDEX.canons)if(c.family===sel.value)need.add(c.shard);
+    const vendor=vendorFilter.value;
+    if(vendor)for(const v of INDEX.vendors)if(v.host===vendor)for(const ci of v.canons)need.add(INDEX.canons[ci].shard);
+    const q=search.value.trim().toLocaleLowerCase('zh-CN');
+    if(q){
+      let matched=false;
+      for(const c of INDEX.canons)if(c.label.toLocaleLowerCase('zh-CN').includes(q)||c.skus.some(x=>x.toLocaleLowerCase('zh-CN').includes(q))){need.add(c.shard);matched=true}
+      for(const v of INDEX.vendors)if(v.name.toLocaleLowerCase('zh-CN').includes(q)||v.host.includes(q)){for(const ci of v.canons)need.add(INDEX.canons[ci].shard);matched=true}
+      if(!matched)for(let i=0;i<INDEX.shards.length;i++)need.add(i); // group/note search: load all (cached after)
+    }
+    const missing=[...need].filter(i=>!loadedShards.has(i));
+    if(!missing.length)return;
+    const seq=++loadSeq;
+    status.textContent='载入中…';
+    const fetched=await Promise.all(missing.map(async i=>{
+      const r=await fetch('./data/shard-'+i+'.json?g='+INDEX.gen,{cache:'no-cache'});
+      if(!r.ok)throw new Error('shard '+i+' HTTP '+r.status);
+      return [i,decodeTuples((await r.json()).tupleSegments||[])];
+    }));
+    if(seq!==loadSeq)return;
+    for(const [i,newRows] of fetched){
+      loadedShards.add(i);
+      for(const r of newRows){const k=rowKey(r);if(!rowKeys.has(k)){rowKeys.add(k);rows.push(r)}}
+    }
+    rebuildDerived();
+  }
+  const renderSoon=()=>{ensureLoaded().then(render).catch(e=>{console.warn('分片载入失败',e);render()})};
+  let view=[],page=1,pageSize=100;
+  const pager=document.getElementById('pager'),pageInfo=document.getElementById('pageInfo'),pageNums=document.getElementById('pageNums'),pageSizeSel=document.getElementById('pageSize'),pageJump=document.getElementById('pageJump');
+  // filter + sort the FULL dataset, then show page 1
+  function render(){
+    const vendor=vendorFilter.value,q=search.value.trim().toLocaleLowerCase('zh-CN');
+    if(q&&!hay)buildHay();
+    const hideLow=document.getElementById('hideLow').checked;
+    let list=records.map((r,i)=>({r,i,g:rowGroups[i]})).filter(x=>(sel.type==='all'||(sel.type==='model'?x.g.id===sel.value:x.g.family===sel.value))&&(!vendor||rowVendors[x.i].id===vendor)&&(!q||hay[x.i].includes(q))&&(!hideLow||!(hmetric(x.i,'av')!=null&&hmetric(x.i,'av')<80)));
+    sortList(list);
+    document.getElementById('resultCount').innerHTML=`显示 <strong>${list.length.toLocaleString('zh-CN')}</strong> / ${(INDEX?INDEX.totalRows:records.length).toLocaleString('zh-CN')}`;
+    view=list;page=1;
+    {const ss=document.getElementById('sortSel');
+     if(sortKeys.length===1){const k=String(sortKeys[0].col)+':'+sortKeys[0].dir;if(ss&&[...ss.options].some(o=>o.value===k))ss.value=k;else if(ss)ss.selectedIndex=-1}
+     else if(ss)ss.selectedIndex=-1}
+    document.getElementById('sortClear').hidden=sortKeys.length===1&&sortKeys[0].col===P0&&sortKeys[0].dir===1;
+    const CIRC='①②③④⑤⑥⑦⑧⑨⑩';
+    const mark=(el,at,dir)=>{const on=at>=0;el.classList.toggle('is-sorted',on);el.classList.toggle('on',on);
+      if(on)el.dataset.arrow=(sortKeys.length>1?(CIRC[at]||'('+(at+1)+')'):'')+(dir<0?'↓':'↑');else delete el.dataset.arrow};
+    head.querySelectorAll('.sk').forEach(s=>{const at=sortKeys.findIndex(k=>k.col===s.dataset.k);mark(s,at,at>=0?sortKeys[at].dir:1)});
+    Array.prototype.forEach.call(head.children,th=>{
+      if(th.dataset.col==='av')return;
+      const at=sortKeys.findIndex(k=>k.col===Number(th.dataset.col));
+      mark(th,at,at>=0?sortKeys[at].dir:1);
+      th.setAttribute('aria-sort',at>=0?(sortKeys[at].dir<0?'descending':'ascending'):'none');
+    });
+    renderPage(false);
+  }
+  const pageCount=()=>Math.max(1,Math.ceil(view.length/pageSize));
+  function pageList(cur,total){ // 1 … cur-2..cur+2 … total
+    const out=[],add=n=>out.push(n);
+    if(total<=9){for(let n=1;n<=total;n++)add(n);return out}
+    const lo=Math.max(2,cur-2),hi=Math.min(total-1,cur+2);
+    add(1);if(lo>2)add(0);for(let n=lo;n<=hi;n++)add(n);if(hi<total-1)add(0);add(total);return out;
+  }
+  function renderPager(){
+    const total=pageCount();
+    pager.hidden=false;
+    pageInfo.innerHTML=`共 <strong>${view.length.toLocaleString('zh-CN')}</strong> 条 · 第 <strong>${page}</strong>/${total} 页`;
+    const mk=(text,p,cls,label)=>{const b=document.createElement('button');b.type='button';b.className='pg-btn'+(cls?' '+cls:'');b.textContent=text;if(label)b.setAttribute('aria-label',label);if(p==null)b.disabled=true;else b.dataset.p=String(p);return b};
+    const items=[mk('上一页',page>1?page-1:null,'pg-prev','上一页')];
+    for(const n of pageList(page,total)){
+      if(n===0){const s=document.createElement('span');s.className='pg-gap';s.textContent='…';s.setAttribute('aria-hidden','true');items.push(s);continue}
+      const b=mk(String(n),n,'','第 '+n+' 页');if(n===page){b.setAttribute('aria-current','page');delete b.dataset.p}items.push(b);
+    }
+    items.push(mk('下一页',page<total?page+1:null,'pg-next','下一页'));
+    pageNums.replaceChildren(...items);
+    pageJump.max=String(total);pageJump.placeholder=String(page);
+  }
+  // build DOM rows for the current page only
+  function renderPage(scroll){
+    const start=(page-1)*pageSize,list=view.slice(start,start+pageSize);
+    const frag=document.createDocumentFragment();
+    if(!list.length){const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=COLS.length;td.className='empty';td.textContent='没有符合条件的记录';tr.appendChild(td);frag.appendChild(tr)}
+    else for(const {r,g,i} of list){const tr=document.createElement('tr');let hasMore=false;COLS.forEach(j=>{const v=r[j];const td=document.createElement('td');td.className=cellClass(j);
+      if(j===AV){healthCell(td,i)}
+      else if(j===SKU){const canonical=document.createElement('div');canonical.className='canon';canonical.textContent=g.label;td.appendChild(canonical);const original=document.createElement('div');original.className='sku';appendFormatted(original,v);td.appendChild(original);td.title=g.label+' · '+plain(v)}
+      else if(j===GI){const s=document.createElement('span');s.className='grp'+(/^(未记录|未注明|未核实|多分组)/.test(v)?' unk':'');s.textContent=v;s.title=v;td.appendChild(s)}
+      else if(PRICE.includes(j)){td.dataset.label=LABEL.get(j);if(j===P0&&lowest[i]){const cny=priceClass[i]==='CNY';td.classList.add('lowest');if(cny)td.classList.add('cny');const d=document.createElement('span');d.className='dot '+(cny?'cny':'usd');d.title=cny?'同模型最低输入价（¥ 口径）':'同模型最低输入价（$ 口径）';d.setAttribute('role','img');d.setAttribute('aria-label',d.title);td.appendChild(d)}priceCell(td,v)}
+      else if(j===VI){appendFormatted(td,v);td.title=rowVendors[i].label}
+      else{const vv=j===NOTE?String(v).replace(/^【自动刷新[^】]*】\s*/,''):v;appendFormatted(td,vv);const t=plain(vv);td.title=t;td.dataset.label=LABEL.get(j);if(t)hasMore=true;if(j===CI){td.tabIndex=0;td.setAttribute('role','button');td.setAttribute('aria-label','展开 / 收起详情：'+t)}}
+      tr.appendChild(td)});
+      if(hasMore){const x=document.createElement('td');x.className='xhint';x.textContent='详情 ▾';tr.appendChild(x)}
+      frag.appendChild(tr)}
+    body.replaceChildren(frag);
+    renderPager();
+    const sc=document.getElementById('tableScroll');sc.scrollTop=0;
+    if(scroll){const top=sc.getBoundingClientRect().top;if(top<0||top>window.innerHeight*.6)window.scrollTo({top:window.scrollY+top-90,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}
+  }
+  const goPage=p=>{const n=Math.min(pageCount(),Math.max(1,Math.round(Number(p))||1));if(n===page)return;page=n;renderPage(true)};
+  pageNums.addEventListener('click',e=>{const b=e.target.closest('button[data-p]');if(b)goPage(b.dataset.p)});
+  pageSizeSel.addEventListener('change',()=>{pageSize=Number(pageSizeSel.value)||100;page=1;renderPage(true)});
+  const jump=()=>{if(pageJump.value==='')return;goPage(pageJump.value);pageJump.value=''};
+  pageJump.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();jump()}});
+  pageJump.addEventListener('change',jump);
+  // v14: click a row (not a link) to expand the truncated notes; Enter/Space on the 条件 cell does the same
+  const toggleRow=tr=>{if(!tr||tr.querySelector('td.empty'))return;const on=!tr.classList.contains('open');tr.classList.toggle('open',on);const x=tr.querySelector('.xhint');if(x)x.textContent=on?'收起 ▴':'详情 ▾'};
+  body.addEventListener('click',e=>{if(e.target.closest('a'))return;if(String(window.getSelection&&window.getSelection())!=='')return;toggleRow(e.target.closest('tr'))});
+  body.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('td.trunc[tabindex]')){e.preventDefault();toggleRow(e.target.closest('tr'))}});
+  // phones: header sorting is hidden, so a sort select mirrors it
+  const sortSel=document.getElementById('sortSel');
+  [[P0,1,'输入价 ↑'],[P0,-1,'输入价 ↓'],[P0+1,1,'输出价 ↑'],[P0+1,-1,'输出价 ↓'],[P0+2,1,'缓存读取 ↑'],['av',-1,'可用率 ↓'],['tt',1,'首字 ↑'],['tp',-1,'吞吐 ↓'],[SKU,1,'模型 A–Z'],[VI,1,'供应商 A–Z']].forEach(([c,d,t])=>{const o=document.createElement('option');o.value=c+':'+d;o.textContent='排序：'+t;sortSel.appendChild(o)});
+  sortSel.addEventListener('change',()=>{const [c,d]=sortSel.value.split(':');sortKeys=[{col:isNaN(Number(c))?c:Number(c),dir:Number(d)}];sortPristine=false;render()});
+  const segBtns=[...document.querySelectorAll('.seg button')];
+  const syncSeg=()=>{segBtns.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.w===win)));document.getElementById('avWin').textContent=win};
+  segBtns.forEach(b=>b.addEventListener('click',()=>{if(win===b.dataset.w)return;win=b.dataset.w;localStorage.setItem('hWin',win);hcache.clear();syncSeg();
+    const u=new URL(location.href);if(u.searchParams.has('w')){u.searchParams.set('w',win);history.replaceState(null,'',u)}loadHealth(win);render()}));syncSeg();
+  document.getElementById('hideLow').addEventListener('change',render);
+  // availability loads after the table is on screen, one window file at a time (2026-12-16)
+  const healthWinsLoaded=new Set();
+  function loadHealth(w){
+    if(healthWinsLoaded.has(w))return;
+    healthWinsLoaded.add(w);
+    fetch('./data/health-'+w+'.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(h=>{
+      if(!h||!h.d||!Object.keys(h.d).length){
+        if(w==='24h')return fetch('./data/health.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(h2=>{if(h2&&h2.d)applyHealth(h2)});
+        return;
+      }
+      applyHealth(h);
+    }).catch(e=>console.warn('可用性数据载入失败',e));
+  }
+  function applyHealth(h){
+    health.d={...health.d,...h.d};health.grid=h.grid||health.grid;health.nogroup=h.nogroup||health.nogroup;
+    healthLoaded=true;buildHK();hcache.clear();
+    const g=h.generated_at?new Date(h.generated_at):null;const el=document.getElementById('healthUpdated');
+    if(g&&!isNaN(g)){el.textContent=g.toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',hour12:false,month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}).replace(/\//g,'-');el.title=h.generated_at}
+    if(sortKeys.some(k=>typeof k.col==='string')||document.getElementById('hideLow').checked)render();else renderPage(false);
+  }
+  loadHealth(win);
+  vendorFilter.addEventListener('change',renderSoon);let st0=0;search.addEventListener('input',()=>{clearTimeout(st0);st0=setTimeout(renderSoon,250)});render();
+
+  const scroller=document.getElementById('tableScroll'),fade=document.getElementById('tableFade');
+  if(scroller&&fade){
+    const syncFade=()=>{const atEnd=scroller.scrollLeft+scroller.clientWidth>=scroller.scrollWidth-4;fade.classList.toggle('off',atEnd)};
+    scroller.addEventListener('scroll',syncFade,{passive:true});
+    window.addEventListener('resize',syncFade);
+    syncFade();
+  }
+  }catch(error){
+    console.error('报价数据载入失败',error);
+    status.textContent='数据载入失败';
+    const errorRow=document.createElement('tr');
+    const errorCell=document.createElement('td');
+    errorCell.colSpan=Math.max(1,document.getElementById('headRow').children.length);
+    errorCell.className='empty';
+    errorCell.textContent='数据暂时无法载入，请稍后刷新页面。';
+    errorRow.appendChild(errorCell);
+    document.getElementById('bodyRows').replaceChildren(errorRow);
+    document.getElementById('totalRows').textContent='—';
+    document.getElementById('modelCount').textContent='—';
+    document.getElementById('vendorCount').textContent='—';
+  }
+})();
+</script>
+<script>
+(()=>{
+  
+  const list=document.getElementById('vendorStatusList'),sum=document.getElementById('vendorStatusSum'),headP=document.getElementById('vendorStatusHead'),dot=document.getElementById('statusDot');
+  const btn=null,msg=document.getElementById('refreshMsg'); // GitHub Pages 版无服务器刷新按钮，数据由 Actions 定时更新
+  // v14: the 说明 and 供应商状态 drawers (closed by default; opening one closes the other)
+  const drawers=[['infoBtn','infoDrawer'],['statusBtn','statusDrawer']].map(([b,d])=>[document.getElementById(b),document.getElementById(d)]);
+  drawers.forEach(([b,d])=>b.addEventListener('click',()=>{const open=d.hidden;drawers.forEach(([b2,d2])=>{d2.hidden=true;b2.setAttribute('aria-expanded','false')});if(open){d.hidden=false;b.setAttribute('aria-expanded','true')}}));
+  const fmt=iso=>{if(!iso)return '—';const d=new Date(iso);return isNaN(d)?iso:d.toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',hour12:false,month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'})};
+  function renderStatus(st){
+    const vs=Object.entries((st&&st.vendors)||{});
+    if(!vs.length){sum.textContent='暂无刷新记录';headP.textContent='尚无自动刷新记录。';return}
+    const auto=vs.filter(([,v])=>v.mode==='auto'),man=vs.filter(([,v])=>v.mode!=='auto'),bad=auto.filter(([,v])=>!v.ok);
+    sum.textContent=bad.length?`${bad.length} 个源失败`:`${auto.length} 个源正常`;
+    dot.classList.toggle('bad',bad.length>0);
+    headP.textContent=`自动 ${auto.length-bad.length}/${auto.length} 成功${bad.length?`，${bad.length} 个失败（保留上次数据）`:''} · 手动 ${man.length} 个`+(st.finished_at?` · 上次运行 ${fmt(st.finished_at)}（${st.trigger==='cron'?'定时':'手动'}）`:'');
+    list.replaceChildren(...vs.sort((a,b)=>(a[1].mode>b[1].mode)-(a[1].mode<b[1].mode)||String(a[1].name).localeCompare(String(b[1].name),'zh-CN')).map(([id,v])=>{
+      const d=document.createElement('div'),i=document.createElement('i'),t=document.createElement('b'),s=document.createElement('span');
+      i.className=v.mode!=='auto'?'man':(v.ok?'':'bad');t.textContent=v.name||id;t.style.fontWeight='500';
+      s.textContent=v.mode!=='auto'?`手动 · ${v.rows??'—'} 行 · 核对于 ${v.last_verified||'—'}`:(v.ok?`${v.rows} 行 · ${fmt(v.last_success)}`:`失败 · ${v.error||''} · 上次成功 ${fmt(v.last_success)}`);
+      d.title=(v.reason||v.error||'');d.append(i,t,s);return d}));
+    renderHealth(st&&st.health,bad.length);
+  }
+  const HSRC={kele:'可乐AI',susu:'苏苏 AI',apiyi:'API易',kuaipao:'快跑',coderelay:'CodeRelay',yomi:'Yomi',newcodex:'NewCodex',t91:'91Token',polo:'PoloAPI',zerocat:'ZeroCat',kabuai:'KaBuai',
+    tokenflow365:'TokenFlow365',inferai:'InferAI',moonup:'MoonUp',aimyria:'Aimyria',chuanapi24:'万川 ChuanAPI 24h',chuanapi7d:'万川 ChuanAPI 7d',chuanapi30d:'万川 ChuanAPI 30d',kekecode:'KeKe Code（登录）',hualong:'华龙（登录）',sidrune:'Sidrune（登录）',poxiao:'破晓（登录）',orangesoda:'橙苏打（登录）',crab:'Crab AI',uniapi:'UniAPI 状态页',
+    openox24:'OpenOx · 中转查 24h',openox7d:'OpenOx · 中转查 7d',openox30d:'OpenOx · 中转查 30d',ztest:'真测 ztest（OpenOx/Yomi）'};
+  function renderHealth(h,vbad){
+    const hl=document.getElementById('healthStatusList'),hh=document.getElementById('healthStatusHead');
+    if(!h){hh.textContent='可用性：暂无刷新记录';return}
+    const items=[];
+    for(const [v,ws] of Object.entries(h.newapi||{})){const W=Object.entries(ws),f=W.filter(([,x])=>!x.ok&&x.fail),ok=W.reduce((n,[,x])=>n+x.ok,0),fl=W.reduce((n,[,x])=>n+x.fail,0);
+      items.push([v,!f.length,'模型广场性能 · '+ok+' 次成功'+(fl?' · '+fl+' 次失败':''),(f[0]&&f[0][1].err)||(W.find(([,x])=>x.err)||[,{}])[1].err||''])}
+    for(const [k,x] of Object.entries(h.sources||{}))items.push([k,!!x.ok,x.ok?x.n+' 项':(x.pending?'未接入 · 等待保存登录':'失败 · '+(x.err||'')),x.err||'',!!x.pending]);
+    for(const [k,l] of Object.entries(h.logins||{})){if(k in (h.sources||{}))continue;
+      items.push([k+':login',l.ok!==false,l.ok===false?(l.note||l.error||'登录失效'):'登录有效 · 刷新令牌到 '+fmt(l.refresh_exp),l.note||l.error||'',l.auto===false])}
+    const bad=items.filter(x=>!x[1]&&!x[4]);
+    hh.textContent='可用性：'+(bad.length?bad.length+' 个来源失败':'全部正常')+(h.started_at?' · 上次运行 '+fmt(h.started_at)+'（'+(h.trigger==='cron'?'每小时':'手动')+'）':'');
+    hl.replaceChildren(...items.map(([k,ok,txt,tip,off])=>{const d=document.createElement('div'),i=document.createElement('i'),t=document.createElement('b'),s=document.createElement('span');
+      i.className=off?'man':(ok?'':'bad');t.textContent=HSRC[k.replace(':login','')]||k;t.style.fontWeight='500';s.textContent=txt;d.title=tip;d.append(i,t,s);return d}));
+    if(bad.length){dot.classList.add('bad');sum.textContent=(vbad?vbad+' 个源失败 · ':'')+'可用性 '+bad.length+' 个失败'}
+  }
+  fetch('./status.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(renderStatus).catch(()=>{sum.textContent='状态暂不可用'});
+})();
+</script>
+</body>
+</html>
