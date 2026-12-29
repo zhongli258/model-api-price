@@ -89,7 +89,12 @@ const VARIANT_WORDS = ['uncensored', 'abliterated', 'advisor', 'free', 'build-fa
   'decision', 'comum',
   // 2026-12-25 expansion precheck: -flat fixed-price tier / -nopeak off-peak tier
   // (deepseek-v4.1-flash-flat, deepseek-v4.1-flash-nopeak)
-  'flat', 'nopeak', 'offpeak'];
+  'flat', 'nopeak', 'offpeak',
+  // 2026-12-25 expansion build: -unaligned mode tail (9 one-row names)
+  'unaligned',
+  // 2026-12-29 build (canon 101, 27 new vs known): channel-code tails -py/-np/-jh/-lc,
+  // -redteam-star mode tail, trailing -pure tier word (mid-SKU pure stripped in canonOf)
+  'py', 'np', 'jh', 'lc', 'redteam', 'star', 'pure'];
 const VARIANT_RE = new RegExp('-(' + VARIANT_WORDS.join('|') + ')$');
 
 function stripOnce(s, tags) {
@@ -169,7 +174,7 @@ function cap(w) {
 export function canonOf(sku) {
   // 2026-12-25 expansion precheck: junk after newline/control chars (MySQL warning pasted
   // into a SKU) or a |[...] pipe marker (claude-sonnet-4.5|[free]) is not part of the model
-  let s = String(sku).split(/[\r\n\u0000-\u001f|]/)[0].replace(/-+$/, '').replace(/^`|`$/g, '').normalize('NFKC').replace(/[​-‍﻿]/g, '').trim().toLowerCase().replace(/_/g, '-').replace(/\s+/g, '-'); // 2026-12-16: space-separated SKUs (GPT-6 Sol, flash lite)
+  let s = String(sku).split(/[\r\n\u0000-\u001f|]/)[0].replace(/^`|`$/g, '').replace(/-+$/, '').normalize('NFKC').replace(/[​-‍﻿]/g, '').trim().toLowerCase().replace(/_/g, '-').replace(/\s+/g, '-'); // 2026-12-16: space-separated SKUs (GPT-6 Sol, flash lite)
   s = s.replace(/【[^】]*】/g, '').replace(/-随时.*$/, ''); // bracketed junk notes mid-SKU (deepseek…【…】-随时失效无售后)
   const tags = { channel: [], tier: [], date: [], effort: [], suffix: [] };
   let m;
@@ -195,7 +200,7 @@ export function canonOf(sku) {
     tags.channel.push(pm[0].slice(0, -1)); s = s.slice(pm[0].length);
   }
   s = s.replace(/-(haike|hukai|kaiku)(?=-|$)/, '-haiku').replace(/-hydroge(?=-|$)/, '-hydrogen').replace(/-fabel(?=-|$)/, '-fable'); // vendor misspellings
-  s = s.replace(/^claude-(backup|kiro)-(?=(opus|sonnet|haiku|fable|mythos)-)/, (m0, w) => { tags.channel.push(w); return 'claude-'; }); // claude-backup-sonnet-5-5
+  s = s.replace(/^claude-(backup|kiro|pure)-(?=(opus|sonnet|haiku|fable|mythos)-)/, (m0, w) => { tags.channel.push(w); return 'claude-'; }); // claude-backup-sonnet-5-5; 2026-12-29 claude-pure-opus-5-6 (primerelay, 11 one-row names)
   s = s.replace(/-(flashx)gk$/, '-$1').replace(/-(pro)yy$/, '-$1'); // glued channel codes (glm-5.3-flashxgk, kimi-k3.1-proyy)
   s = s.replace(/-(ops|opue)(?=-)/, '-opus').replace(/-sennet(?=-)/, '-sonnet').replace(/-(astr|astrax|astro)(?=-|$)/, '-astra');
   s = s.replace(/-orchestrator-(?=(argon|carbon|hydrogen|neon)(-|$))/, '-'); // gemini-4-orchestrator-argon

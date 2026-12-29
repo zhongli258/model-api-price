@@ -67,5 +67,7 @@ export const KNOWN_CANON = new Set([
   // 2026-12-25 build: claude-6.3-astra (xuai) — cross-family astra stripped, Claude 6.3 kept
   "Claude 6.3",
   // 2026-12-25 expansion batch: gpt-5.6-astra listed as displayed SKU, kept distinct
-  "GPT-5.6 Astra"
+  "GPT-5.6 Astra",
+  // 2026-12-29 build: gpt-6.3-luna (aiapihub, 6 rows) — Luna codename pattern, genuine
+  "GPT-6.3 Luna"
 ]);

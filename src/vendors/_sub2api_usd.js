@@ -67,6 +67,15 @@ export function sub2apiUsdVendor(id, url, label) {
           // separately ("Weekdays09:00–12:00", RATE = 分组倍率 × 时段倍数) — emit one 高峰 row per distinct multiplier.
           // pricing-level time_pricing is the fallback location on some forks (fufei/viapi).
           let peaks = timePeaks(m.time_pricing || p.time_pricing);
+          // 2026-12-29: model peak_pricing (xingqiaoapi DeepSeek fork): plaza lists off-peak and
+          // peak rows separately, peak row pricing = peak_pricing (2x base) x rate, current-price
+          // badge on the active period — emit the peak row like a time_pricing own-pricing peak.
+          if (!peaks.length && m.peak_pricing && isTokenPricing(m.peak_pricing) && m.peak_pricing.input_price != null) {
+            const sch = g.deepseek_peak_schedule;
+            const ws = sch && Array.isArray(sch.periods) ? sch.periods.map(x => `${x.start}–${x.end}`).join('、') : '';
+            const wd = sch && Array.isArray(sch.weekdays) && sch.weekdays.length && sch.weekdays.length < 7 ? '工作日 ' : '';
+            peaks = [{ mult: 1, pricing: m.peak_pricing, text: `北京时间 ${wd}${ws}`.trim() }];
+          }
           // peak_windows + peak_multiplier (cloudzone): peak row = pricing × rate × peak_multiplier
           if (!peaks.length && typeof m.peak_multiplier === 'number' && m.peak_multiplier > 1 && Array.isArray(g.peak_windows)) {
             const w = g.peak_windows.find(x => !Array.isArray(x.models) || x.models.some(pat =>
@@ -84,7 +93,7 @@ export function sub2apiUsdVendor(id, url, label) {
                 label,
                 sku: m.name, group: g.name, cond: `${g.name}；${t.label}${pk ? `；高峰（${pk.text}）` : (peaks.length ? '；平时（非高峰时段）' : '')}`,
                 sym: eff.sym, vals: [f(tier.in), f(tier.out), f(tier.cr)], today,
-                note: eff.note || `页面显示 $ / 1M tokens；YOUR PRICE = 官方价 × 分组倍率（本组 ${g.rate_multiplier}x${pk ? `，高峰时段 ×${pk.mult} → ${Number(k.toPrecision(6))}x` : ''}${peakNote(g)}）`,
+                note: eff.note || `页面显示 $ / 1M tokens；YOUR PRICE = 官方价 × 分组倍率（本组 ${g.rate_multiplier}x${pk ? (pk.pricing ? '，高峰价 peak_pricing' : `，高峰时段 ×${pk.mult} → ${Number(k.toPrecision(6))}x`) : ''}${peakNote(g)}）`,
               }));
             }
           }
