@@ -112,6 +112,21 @@ function stripOnce(s, tags) {
     if (/^glm-/.test(s) && (m[1] === 'flash' || m[1] === 'flashx' || m[1] === 'flash-lite')) return null;
     tags.channel.push(m[1]); return s.slice(0, m.index);
   }
+  // 2026-12-30 build (canon 92, 19 new junk names): generic channel-code tails, so the
+  // next code of each class merges without a new word-list entry. All require a version
+  // digit before the tail, so a bare family name is never eaten.
+  // - two letters + two digits (deepseek-…-1214-BD01, kimi-k3.2-flash-ac01/-ct01)
+  if ((m = /-([a-z]{2}\d{2})$/.exec(s)) && /\d/.test(s.slice(0, m.index))) { tags.channel.push(m[1]); return s.slice(0, m.index); }
+  // - cache-rate tail (gpt-6.1-sol-95缓 = 95% cache channel; CJK strip alone leaves -95)
+  if ((m = /-(\d+%?缓)$/.exec(s)) && m.index > 0) { tags.channel.push(m[1]); return s.slice(0, m.index); }
+  // - letter + digit (gemini-4-carbon-s3; generalizes the e3/a6/t2/x2/s1 codes above)
+  if ((m = /-([a-z]\d)$/.exec(s)) && /\d/.test(s.slice(0, m.index))) { tags.channel.push(m[1]); return s.slice(0, m.index); }
+  // - two-letter channel/region code (claude-*-xq; the word list already carries ~40 of
+  //   these: hp/rp/cc/uk/us/hk/… — codenames and tier words are longer than two letters)
+  if ((m = /-([a-z]{2})$/.exec(s)) && /\d/.test(s.slice(0, m.index))) { tags.channel.push(m[1]); return s.slice(0, m.index); }
+  // - channel word after -flash (deepseek-v4.1-flash-TEfuli): Flash merges into the base
+  //   name for every family except GLM, where flash itself is kept and only the tail goes
+  if ((m = /-flash-([a-z]+)$/.exec(s)) && m.index > 0) { tags.channel.push(m[1]); return s.slice(0, m.index + 6); }
   // v19d: junk trailing digit (claude-sonnet-5.5-5 repeat, deepseek-v4.1-flash-1 channel number)
   // v20 (2026-12-16): dash-minor triple repeat claude-sonnet-5-5-5 (5.5 + junk -5); double 5-5 is the real version, keep
   if ((m = /-(\d)-\1-\1$/.exec(s))) { tags.channel.push(m[1]); return s.slice(0, -2); }
