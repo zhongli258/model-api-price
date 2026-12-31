@@ -1,7 +1,7 @@
 // Helpers for the v10 new-vendor modules (own file; shared lib/* is read-only for these modules).
 import { makeRow, getJSON, getText, UA } from '../../lib/common.js';
 import { whitelistFamily } from '../../lib/whitelist.js';
-import { newapiTiers, publicGroups, modelGroupRatio, resolvePricing, adjustCacheTiers } from '../../lib/newapi.js';
+import { newapiTiers, publicGroups, modelGroupRatio, resolvePricing, adjustCacheTiers, groupRatioMap } from '../../lib/newapi.js';
 
 export { makeRow, getJSON, getText };
 /** cheap pre-filter: same family rule index.js applies later. whitelistFamily builds ~20 RegExps per call, so first drop
@@ -59,7 +59,7 @@ export function newapiX(opts) {
       const sd = (st && st.data) || {};
       if (sd.quota_per_unit && sd.quota_per_unit !== 500000) throw new Error('non-default quota_per_unit ' + sd.quota_per_unit);
       const F = factor(sd);
-      const gr = api.group_ratio || {};
+      const gr = groupRatioMap(api);
       const rows = []; let skipped = 0, filtered = 0; const errors = {};
       const memo = new Map(); // identical billing_expr strings (timed peak/off-peak exprs evaluate 168 slots) are evaluated once
       const tiersOf = m => {

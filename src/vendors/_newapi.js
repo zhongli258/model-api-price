@@ -1,6 +1,6 @@
 // Shared runner for New-API sites (/api/pricing + /api/status). Display price = base ($/1M quota) × group ratio × currency factor.
 import { getJSON, makeRow } from '../lib/common.js';
-import { newapiTiers, publicGroups, modelGroupRatio, resolvePricing, adjustCacheTiers } from '../lib/newapi.js';
+import { newapiTiers, publicGroups, modelGroupRatio, resolvePricing, adjustCacheTiers, groupRatioMap } from '../lib/newapi.js';
 
 /**
  * opts: id, base (site origin), sym ('$'|'¥'), rule (note text), mode: 'per-group' | 'lowest-group',
@@ -17,7 +17,7 @@ export function newapiVendor(opts) {
       const sd = (st && st.data) || {};
       if (sd.quota_per_unit && sd.quota_per_unit !== 500000) throw new Error('non-default quota_per_unit ' + sd.quota_per_unit);
       const F = factor(sd);
-      const gr = api.group_ratio || {};
+      const gr = groupRatioMap(api);
       const rows = []; let skipped = 0; const errors = {};
       for (const m of api.data) {
         let tiers;

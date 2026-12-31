@@ -222,9 +222,21 @@ export function newapiTiers(m, api) {
   return tiers;
 }
 
+/** Effective group ratio map. Some forks (sudocode, bundle-verified 2026-12-31) drop group_ratio and
+ *  publish group_discount instead. Their frontend derives group_ratio[g] = group_discount[g] * 6.89
+ *  but then displays model_ratio*2/6.89 * group_ratio, so the visitor price is base * group_discount:
+ *  the discount itself is the effective multiplier for our base-price formula. */
+export function groupRatioMap(api) {
+  if (api.group_ratio) return api.group_ratio;
+  if (api.group_discount && typeof api.group_discount === 'object') {
+    return { ...api.group_discount };
+  }
+  return {};
+}
+
 /** public groups the model is enabled in (only groups with a published ratio) */
 export function publicGroups(api, m) {
-  const gr = api.group_ratio || {};
+  const gr = groupRatioMap(api);
   return (m.enable_groups || []).filter(g => g in gr);
 }
 

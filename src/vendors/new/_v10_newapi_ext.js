@@ -1,7 +1,7 @@
 // v10 helper (own file; does not touch shared libs): New-API style runner with explicit label/source/recharge,
 // whitelist pre-filter, per-model group-ratio overrides and extra context tiers.
 import { getJSON, makeRow } from '../../lib/common.js';
-import { newapiTiers, modelGroupRatio, resolvePricing, adjustCacheTiers } from '../../lib/newapi.js';
+import { newapiTiers, modelGroupRatio, resolvePricing, adjustCacheTiers, groupRatioMap } from '../../lib/newapi.js';
 import { whitelistFamily } from '../../lib/whitelist.js';
 
 /** stamp the 充值比例 column (values[10]); makeRow only reads it from meta.js, which lacks new vendors */
@@ -34,7 +34,7 @@ export function newapiExt(opts) {
       if (sd.quota_per_unit && sd.quota_per_unit !== 500000) throw new Error('non-default quota_per_unit ' + sd.quota_per_unit);
       if (opts.checkStatus) opts.checkStatus(sd);
       const F = factor(sd);
-      const gr = api.group_ratio || {};
+      const gr = groupRatioMap(api);
       const groupsOf = opts.groupsOf || ((m) => (m.enable_groups || []).filter(g => g in gr).map(g => ({ g, label: g, k: gr[g] })));
       const memo = new Map(); // identical billing_expr strings (e.g. timed peak/off-peak exprs) are evaluated once
       const baseTiers = (m) => {
