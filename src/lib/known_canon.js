@@ -69,5 +69,8 @@ export const KNOWN_CANON = new Set([
   // 2026-12-25 expansion batch: gpt-5.6-astra listed as displayed SKU, kept distinct
   "GPT-5.6 Astra",
   // 2026-12-29 build: gpt-6.3-luna (aiapihub, 6 rows) — Luna codename pattern, genuine
-  "GPT-6.3 Luna"
+  "GPT-6.3 Luna",
+  // 2026-12-31 build: gpt-6.2-aster (ciyuan, 6 rows) listed beside gpt-6.2-astra at a different
+  // price (base $2.5/$15 vs $8/$40) — genuine codename, not an Astra misspelling
+  "GPT-6.2 Aster"
 ]);

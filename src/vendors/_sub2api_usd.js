@@ -25,28 +25,47 @@ export function timePeaks(tp) {
   }));
 }
 
-/** Effective rate + symbol for one group/model. Returns {rate, sym, note} or null when unpriceable. */
+/** Effective rate + symbol for one group/model. Returns {rate, sym, note, extra} or null when unpriceable. */
 function effectiveRate(g, m, p) {
   // cuai fork: no rate_multiplier, pricing already = official × display_ratio / 7.3, visitor ¥ = pricing×7.3
   if (typeof g.rate_multiplier !== 'number' && typeof g.display_ratio === 'number') {
     return { rate: 7.3, sym: '¥', note: '页面显示 ¥ / 1M tokens（pricing 已含分组倍率，×7.3 换算）' };
   }
+  // 2027-01-02 patrol: model display_rate_multiplier (xkzil) replaces the group rate for that
+  // model — plaza formula user_rate_multiplier ?? model.display_rate_multiplier ?? group rate
+  // (visitor has no user rate; the field is absent logged-out). Model-level display rate wins
+  // over the other forks' group/pricing rate overrides; pricing_is_final still means final.
+  const displayRate = typeof m.display_rate_multiplier === 'number' && m.display_rate_multiplier > 0
+    ? m.display_rate_multiplier : null;
   let rate = m.pricing_is_final ? 1
-    : (typeof m.group_rate_multiplier === 'number' ? m.group_rate_multiplier
-      : (typeof p.rate_multiplier === 'number' && p.rate_multiplier > 0 ? p.rate_multiplier : g.rate_multiplier));
+    : (displayRate ?? (typeof m.group_rate_multiplier === 'number' ? m.group_rate_multiplier
+      : (typeof p.rate_multiplier === 'number' && p.rate_multiplier > 0 ? p.rate_multiplier : g.rate_multiplier)));
   if (typeof rate !== 'number') return null;
+  const extra = [];
+  if (displayRate != null && !m.pricing_is_final) extra.push(`模型展示倍率 ${displayRate}x（分组 ${g.rate_multiplier}x）`);
   if (g.promo_active && g.promo_discount_enabled && typeof g.promo_discount_rate === 'number') {
     rate = Math.round(rate * g.promo_discount_rate * 1000) / 1000;
   }
+  // 2027-01-02 patrol: group promotion (xishuapi) — visitor rate = base rate × promotion.multiplier,
+  // but only while active. Frontend useGroupPromotions keeps a promotion only when
+  // Date.parse(promotion.ends_at ?? group.pricing_refresh_at) > now and multiplier > 0, and strips
+  // it otherwise; mirror that exactly so an expired-but-present field (and a vanished one) never
+  // multiplies. Fe() in the plaza bundle: Number((base × multiplier).toPrecision(12)).
+  const promo = g.promotion;
+  if (promo && typeof promo.multiplier === 'number' && promo.multiplier > 0
+    && Date.parse(promo.ends_at ?? g.pricing_refresh_at ?? '') > Date.now()) {
+    rate = Number((rate * promo.multiplier).toPrecision(12));
+    extra.push(`活动倍率 ×${promo.multiplier}（至 ${promo.ends_at ?? g.pricing_refresh_at}）`);
+  }
   // CNY display calibers: turtle multiplies by display_usd_rate; model-level currency fields are ¥ base prices
   if (g.display_currency === 'CNY') {
-    return { rate: rate * (g.display_usd_rate || 1), sym: '¥', note: `页面显示 ¥ / 1M tokens；YOUR PRICE = 官方价 × 分组倍率 × ${g.display_usd_rate || 1}（本组 ${g.rate_multiplier}x）` };
+    return { rate: rate * (g.display_usd_rate || 1), sym: '¥', extra, note: `页面显示 ¥ / 1M tokens；YOUR PRICE = 官方价 × 分组倍率 × ${g.display_usd_rate || 1}（本组 ${g.rate_multiplier}x）` };
   }
   const cur = m.price_currency || m.currency || p.price_currency || (m.pricing_rules && m.pricing_rules.currency);
   if (cur === 'CNY') {
-    return { rate, sym: '¥', note: `页面显示 ¥ / 1M tokens；YOUR PRICE = 官方价 × 分组倍率（本组 ${g.rate_multiplier}x）` };
+    return { rate, sym: '¥', extra, note: `页面显示 ¥ / 1M tokens；YOUR PRICE = 官方价 × 分组倍率（本组 ${g.rate_multiplier}x）` };
   }
-  return { rate, sym: '$', note: null };
+  return { rate, sym: '$', extra, note: null };
 }
 
 export function sub2apiUsdVendor(id, url, label) {
@@ -93,7 +112,8 @@ export function sub2apiUsdVendor(id, url, label) {
                 label,
                 sku: m.name, group: g.name, cond: `${g.name}；${t.label}${pk ? `；高峰（${pk.text}）` : (peaks.length ? '；平时（非高峰时段）' : '')}`,
                 sym: eff.sym, vals: [f(tier.in), f(tier.out), f(tier.cr)], today,
-                note: eff.note || `页面显示 $ / 1M tokens；YOUR PRICE = 官方价 × 分组倍率（本组 ${g.rate_multiplier}x${pk ? (pk.pricing ? '，高峰价 peak_pricing' : `，高峰时段 ×${pk.mult} → ${Number(k.toPrecision(6))}x`) : ''}${peakNote(g)}）`,
+                note: (eff.note || `页面显示 $ / 1M tokens；YOUR PRICE = 官方价 × 分组倍率（本组 ${g.rate_multiplier}x${pk ? (pk.pricing ? '，高峰价 peak_pricing' : `，高峰时段 ×${pk.mult} → ${Number(k.toPrecision(6))}x`) : ''}${peakNote(g)}）`)
+                  + (eff.extra && eff.extra.length ? `；${eff.extra.join('；')}` : ''),
               }));
             }
           }

@@ -94,7 +94,10 @@ const VARIANT_WORDS = ['uncensored', 'abliterated', 'advisor', 'free', 'build-fa
   'unaligned',
   // 2026-12-29 build (canon 101, 27 new vs known): channel-code tails -py/-np/-jh/-lc,
   // -redteam-star mode tail, trailing -pure tier word (mid-SKU pure stripped in canonOf)
-  'py', 'np', 'jh', 'lc', 'redteam', 'star', 'pure'];
+  'py', 'np', 'jh', 'lc', 'redteam', 'star', 'pure',
+  // 2026-12-31 build: GPU-deployment + quantization tails (glm-5.4-hopper-w4a8-auto, mirror pair
+  // site/wulusai; cf. gb300/fp8 above) merge into the base model
+  'hopper', 'w4a8', 'w8a8'];
 const VARIANT_RE = new RegExp('-(' + VARIANT_WORDS.join('|') + ')$');
 
 function stripOnce(s, tags) {

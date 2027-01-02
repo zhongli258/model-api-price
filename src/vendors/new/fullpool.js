@@ -2,13 +2,16 @@
 // per-site verified: homepage language, registration, top-up entry, pricing caliber, mirror dedupe;
 // see full_pool_selection_2026-12-16.md). One registry module with config tuples instead of one file
 // per vendor (Worker startup/module count). New-API: price = base x group ratio (x currency factor
-// for CNY/CUSTOM display); Sub2API: public model plaza $ YOUR PRICE. Media/jailbreak groups and
-// uncensored/abliterated SKUs excluded; zero-price rows dropped (same wrapper as the top100 batch).
+// for CNY/CUSTOM display); Sub2API: public model plaza $ YOUR PRICE. Media groups and
+// abliterated SKUs excluded; zero-price rows dropped (same wrapper as the top100 batch).
+// 2027-01-02 user approved releasing jailbreak groups （破甲/破限/无审查/uncensored) for the
+// whole fullpool batch (not own-station-only; 破限站收 since 2026-12-17, filter was stale).
+// Minor-sexual-content groups remain absolutely excluded.
 import { newapiExt } from './_v10_newapi_ext.js';
 import { sub2apiUsdVendor } from '../_sub2api_usd.js';
 
-const EXCLUDE_GROUP = /生图|seedance|seedream|midjourney|banana|绘画|视频(?!验货)|破甲|破限|无审查|uncensored|nsfw/i;
-const EXCLUDE_SKU = /uncensored|abliterated/i;
+const EXCLUDE_GROUP = /生图|seedance|seedream|midjourney|banana|绘画|视频(?!验货)|nsfw|未成年|萝莉|幼女|恋童/i;
+const EXCLUDE_SKU = /abliterated/i;
 function wrap(base) {
   return {
     ...base,
